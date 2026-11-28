@@ -82,13 +82,17 @@
       <a class="brand-block" href="{{ "/" | relURL }}">
         <img class="brand-mark" src="{{ "icon.svg" | relURL }}" alt="" width="40" height="40">
         <div class="brand-copy">
-          <span class="site-title">{{ .Site.Title }}</span>
+          <span class="site-title">{{ .Site.Params.author.name }}</span>
           <p class="site-subtitle">{{ .Site.Params.tagline }}</p>
         </div>
       </a>
 
       <div class="header-controls">
         <nav class="site-nav" aria-label="Site sections">
+          <a href="{{ .Site.Params.portfolioURL }}/#about" rel="noopener noreferrer">
+            <svg class="nav-glyph" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <span>About</span>
+          </a>
           <a href="{{ .Site.Params.portfolioURL }}/#projects" rel="noopener noreferrer">
             <svg class="nav-glyph" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect></svg>
             <span>Projects</span>
