@@ -27,6 +27,27 @@
   --peach: #fab387;
   --red: #f38ba8;
   --pink: #f5c2e7;
+  --rosewater: #f5e0dc;
+  --flamingo: #f2cdcd;
+
+  /* 5-deck dock theme tokens */
+  --deck-slice-bg: var(--mantle);
+  --deck-lattice: rgba(205, 214, 244, 0.06);
+  --deck-slot-bg: rgba(17, 17, 27, 0.44);
+  --deck-pill-bg: rgba(30, 30, 46, 0.72);
+  --deck-peach-text: var(--peach);
+  --deck-shadow: rgba(0, 0, 0, 0.36);
+  --deck-hover-shadow: rgba(0, 0, 0, 0.48);
+  --deck-board-surface: var(--base);
+  --deck-board-recess: var(--mantle);
+  --deck-board-cell: rgba(49, 50, 68, 0.56);
+  --deck-board-grid: rgba(205, 214, 244, 0.14);
+  --deck-tw: rgba(243, 139, 168, 0.28);
+  --deck-dw: rgba(250, 179, 135, 0.26);
+  --deck-tl: rgba(137, 180, 250, 0.26);
+  --deck-dl: rgba(148, 226, 213, 0.25);
+  --deck-star-bg: rgba(245, 224, 220, 0.24);
+  --deck-tile-edge: rgba(242, 205, 205, 0.42);
 
   /* WCAG AA >= 4.5:1 semantic accent text tokens on --base and --mantle */
   --accent-text: #cba6f7;
@@ -87,6 +108,27 @@
   --peach: #fe640b;
   --red: #d20f39;
   --pink: #ea76cb;
+  --rosewater: #dc8a78;
+  --flamingo: #dd7878;
+
+  /* 5-deck dock theme tokens */
+  --deck-slice-bg: var(--surface0);
+  --deck-lattice: rgba(76, 79, 105, 0.07);
+  --deck-slot-bg: rgba(188, 192, 204, 0.34);
+  --deck-pill-bg: rgba(239, 241, 245, 0.78);
+  --deck-peach-text: #b84200;
+  --deck-shadow: rgba(76, 79, 105, 0.18);
+  --deck-hover-shadow: rgba(76, 79, 105, 0.26);
+  --deck-board-surface: var(--mantle);
+  --deck-board-recess: var(--crust);
+  --deck-board-cell: rgba(239, 241, 245, 0.72);
+  --deck-board-grid: rgba(76, 79, 105, 0.16);
+  --deck-tw: rgba(210, 15, 57, 0.22);
+  --deck-dw: rgba(254, 100, 11, 0.20);
+  --deck-tl: rgba(30, 102, 245, 0.20);
+  --deck-dl: rgba(23, 146, 153, 0.20);
+  --deck-star-bg: rgba(220, 138, 120, 0.30);
+  --deck-tile-edge: rgba(76, 79, 105, 0.24);
 
   /* WCAG AA >= 4.5:1 semantic accent text tokens on --base (#eff1f5) */
   --accent-text: #8839ef;
@@ -343,51 +385,6 @@ input {
   gap: 10px 14px;
 }
 
-.site-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.site-nav a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: none;
-  color: var(--subtext);
-  font-family: var(--font-sans);
-  font-size: 0.9rem;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: color 140ms ease, background-color 140ms ease;
-}
-
-.site-nav a:hover {
-  color: var(--text);
-  background: color-mix(in srgb, var(--surface0) 70%, transparent);
-}
-
-.site-nav a[aria-current="page"] {
-  color: var(--accent-text);
-  background: color-mix(in srgb, var(--accent-text) 12%, transparent);
-}
-
-.site-nav a[aria-current="page"]:hover {
-  color: var(--accent-text);
-  background: color-mix(in srgb, var(--accent-text) 16%, transparent);
-}
-
-.nav-glyph {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  display: block;
-}
-
 .header-utility {
   width: 184px;
   height: 36px;
@@ -485,6 +482,269 @@ input {
   height: 16px;
 }
 
+/* 5-deck tabletop dock beneath the header (mirrors wimpys.world decks) */
+.deck-dock {
+  position: relative;
+  z-index: 2;
+  width: min(var(--container-max), 100%);
+  margin: 0 auto;
+  padding: 18px 24px 0;
+}
+
+.deck-dock-list {
+  display: grid;
+  grid-template-columns: repeat(5, 88px);
+  justify-content: center;
+  gap: 20px;
+}
+
+.deck-card {
+  --deck-accent: var(--mauve);
+  --deck-bar: linear-gradient(90deg, var(--mauve) 0%, var(--blue) 65%, var(--teal) 100%);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 118px;
+  padding: 10px 6px 8px;
+  border-radius: 11px;
+  border: 1.5px solid var(--surface1);
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  user-select: none;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+.deck-card[data-deck="about"] {
+  --deck-accent: var(--rosewater);
+  --deck-bar: linear-gradient(90deg, var(--rosewater) 0%, var(--peach) 55%, var(--teal) 100%);
+}
+
+.deck-card[data-deck="projects"] {
+  --deck-accent: var(--mauve);
+  --deck-bar: linear-gradient(90deg, var(--mauve) 0%, var(--blue) 65%, var(--teal) 100%);
+}
+
+.deck-card[data-deck="links"] {
+  --deck-accent: var(--blue);
+  --deck-bar: linear-gradient(90deg, var(--blue) 0%, var(--sapphire) 55%, var(--teal) 100%);
+}
+
+.deck-card[data-deck="media"] {
+  --deck-accent: var(--teal);
+  --deck-bar: linear-gradient(90deg, var(--teal) 0%, var(--blue) 65%, var(--teal) 100%);
+}
+
+.deck-card[data-deck="blog"] {
+  --deck-accent: var(--peach);
+}
+
+/* Stacked physical playing-card decks */
+.deck-card-stack {
+  background-color: var(--mantle);
+  background-image:
+    repeating-linear-gradient(45deg, var(--deck-lattice) 0 1px, transparent 1px 11px),
+    repeating-linear-gradient(-45deg, var(--deck-lattice) 0 1px, transparent 1px 11px);
+  box-shadow:
+    0 2px 0 -0.5px var(--deck-slice-bg),
+    0 2px 0 0.5px var(--surface1),
+    0 4.5px 0 -1px var(--deck-slice-bg),
+    0 4.5px 0 0 var(--surface1),
+    0 7px 0 -1.5px var(--deck-slice-bg),
+    0 7px 0 -0.5px var(--surface1),
+    0 12px 20px var(--deck-shadow);
+}
+
+.deck-card-stack::before,
+.deck-card-about::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--deck-bar);
+  pointer-events: none;
+}
+
+.deck-card-stack::after {
+  content: "";
+  position: absolute;
+  inset: 6px 5px 5px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--surface1) 72%, transparent);
+  pointer-events: none;
+  transition: border-color 160ms ease;
+}
+
+/* Miniature 7x7 Catppuccin Scrabble board deck (About) */
+.deck-card-about {
+  justify-content: space-between;
+  padding: 10px 6px 7px;
+  gap: 4px;
+  background-color: var(--deck-board-surface);
+  box-shadow:
+    0 2px 0 -0.5px var(--deck-slice-bg),
+    0 2px 0 0.5px var(--surface1),
+    0 4.5px 0 -1px var(--deck-slice-bg),
+    0 4.5px 0 0 var(--surface1),
+    0 10px 18px var(--deck-shadow);
+}
+
+.deck-scrabble-svg {
+  display: block;
+  width: 68px;
+  height: 68px;
+  max-width: 100%;
+  flex: 0 0 auto;
+}
+
+.sb-board {
+  fill: var(--deck-board-recess);
+}
+
+.sb-grid {
+  fill: none;
+  stroke: var(--deck-board-grid);
+  stroke-width: 0.75;
+}
+
+.sb-rim {
+  fill: none;
+  stroke: color-mix(in srgb, var(--surface1) 76%, transparent);
+  stroke-width: 1;
+}
+
+.sb-tw { fill: var(--deck-tw); }
+.sb-dw { fill: var(--deck-dw); }
+.sb-tl { fill: var(--deck-tl); }
+.sb-dl { fill: var(--deck-dl); }
+.sb-star { fill: var(--deck-star-bg); }
+.sb-star-mark { fill: var(--rosewater); opacity: 0.85; }
+
+.sb-tile-bevel {
+  fill: #e69b72;
+  stroke: var(--deck-tile-edge);
+  stroke-width: 0.4;
+}
+
+.sb-tile-face {
+  fill: #f5e0dc;
+}
+
+.sb-tile-ink {
+  fill: #1e1e2e;
+  opacity: 0.72;
+}
+
+/* Active dashed "dealt" deck slot (Blog) */
+.deck-card-active {
+  background: color-mix(in srgb, var(--peach) 8%, var(--deck-slot-bg));
+  border: 1.8px dashed color-mix(in srgb, var(--peach) 85%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--peach) 14%, transparent);
+}
+
+.deck-card-active:hover {
+  color: var(--text);
+  border-color: var(--peach);
+  background: color-mix(in srgb, var(--peach) 13%, var(--deck-slot-bg));
+}
+
+/* Hover lift on the 4 inactive decks */
+.deck-card:not([aria-current="page"]):hover,
+.deck-card:not([aria-current="page"]):focus-visible {
+  color: var(--text);
+  transform: translateY(-4px);
+  border-color: var(--deck-accent);
+  background-color: var(--base);
+}
+
+.deck-card-stack:hover,
+.deck-card-stack:focus-visible {
+  box-shadow:
+    0 2px 0 -0.5px var(--deck-slice-bg),
+    0 2px 0 0.5px color-mix(in srgb, var(--deck-accent) 55%, var(--surface1)),
+    0 4.5px 0 -1px var(--deck-slice-bg),
+    0 4.5px 0 0 color-mix(in srgb, var(--deck-accent) 42%, var(--surface1)),
+    0 7px 0 -1.5px var(--deck-slice-bg),
+    0 7px 0 -0.5px color-mix(in srgb, var(--deck-accent) 30%, var(--surface1)),
+    0 16px 26px var(--deck-hover-shadow);
+}
+
+.deck-card-stack:hover::after,
+.deck-card-stack:focus-visible::after {
+  border-color: color-mix(in srgb, var(--deck-accent) 58%, transparent);
+}
+
+.deck-card-about:hover,
+.deck-card-about:focus-visible {
+  box-shadow:
+    0 2px 0 -0.5px var(--deck-slice-bg),
+    0 2px 0 0.5px color-mix(in srgb, var(--deck-accent) 55%, var(--surface1)),
+    0 4.5px 0 -1px var(--deck-slice-bg),
+    0 4.5px 0 0 color-mix(in srgb, var(--deck-accent) 42%, var(--surface1)),
+    0 14px 24px var(--deck-hover-shadow);
+}
+
+.deck-card-about:hover .sb-rim,
+.deck-card-about:focus-visible .sb-rim {
+  stroke: color-mix(in srgb, var(--rosewater) 70%, transparent);
+}
+
+.deck-pip {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1;
+  color: var(--deck-accent);
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.deck-pip-tl {
+  top: 8px;
+  left: 8px;
+}
+
+.deck-pip-br {
+  right: 8px;
+  bottom: 7px;
+}
+
+.deck-label {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.deck-status {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--peach) 60%, transparent);
+  background: var(--deck-pill-bg);
+  color: var(--deck-peach-text);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+
 /* Main container */
 .site-main {
   position: relative;
@@ -492,7 +752,7 @@ input {
   flex: 1 0 auto;
   width: min(var(--container-max), 100%);
   margin: 0 auto;
-  padding: 28px 24px 56px;
+  padding: 22px 24px 56px;
   outline: none;
 }
 
@@ -1853,7 +2113,7 @@ mark {
   }
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 820px) {
   .header-inner {
     padding: 12px 18px;
     gap: 10px 14px;
@@ -1874,6 +2134,64 @@ mark {
 }
 
 @media (max-width: 640px) {
+  .deck-dock {
+    padding: 14px 12px 0;
+  }
+
+  .deck-dock-list {
+    grid-template-columns: repeat(5, minmax(0, 74px));
+    gap: 7px;
+  }
+
+  .deck-card {
+    height: auto;
+    aspect-ratio: 5 / 7;
+    min-height: 82px;
+    padding: 8px 3px 6px;
+    border-radius: 9px;
+    gap: 4px;
+  }
+
+  .deck-card-stack::after {
+    inset: 4px 3px 3px;
+    border-radius: 5px;
+  }
+
+  .deck-card-about {
+    padding: 7px 4px 5px;
+    gap: 3px;
+  }
+
+  .deck-scrabble-svg {
+    width: 100%;
+    height: auto;
+    max-width: 54px;
+    aspect-ratio: 1 / 1;
+  }
+
+  .deck-pip {
+    font-size: 6.5px;
+  }
+
+  .deck-pip-tl {
+    top: 5px;
+    left: 5px;
+  }
+
+  .deck-pip-br {
+    right: 5px;
+    bottom: 4px;
+  }
+
+  .deck-label {
+    font-size: 0.68rem;
+  }
+
+  .deck-status {
+    padding: 0 5px;
+    font-size: 0.56rem;
+  }
+
   .post-sheet {
     padding: 22px 18px 26px;
     border-radius: var(--radius-card);
@@ -1907,15 +2225,28 @@ mark {
     gap: 8px;
   }
 
-  .site-nav a {
-    padding: 0 10px;
-    font-size: 0.85rem;
-  }
-
   .header-utility {
     flex: 1 1 140px;
     min-width: 132px;
     max-width: 220px;
+  }
+}
+
+@media (max-width: 380px) {
+  .deck-dock {
+    padding: 12px 8px 0;
+  }
+
+  .deck-dock-list {
+    gap: 5px;
+  }
+
+  .deck-label {
+    font-size: 0.64rem;
+  }
+
+  .deck-status {
+    display: none;
   }
 }
 
@@ -1932,6 +2263,8 @@ mark {
     animation: none !important;
   }
 
+  .deck-card:not([aria-current="page"]):hover,
+  .deck-card:not([aria-current="page"]):focus-visible,
   .post-card:hover,
   .post-card:focus-within,
   .post-card.is-tilting,

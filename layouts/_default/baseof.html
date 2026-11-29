@@ -79,7 +79,7 @@
 
   <header class="site-header" id="site-header">
     <div class="header-inner">
-      <a class="brand-block" href="{{ "" | relURL }}">
+      <a class="brand-block" href="/">
         <img class="brand-mark" src="{{ "icon.svg" | relURL }}" alt="" width="40" height="40">
         <div class="brand-copy">
           <span class="site-title">{{ .Site.Params.author.name }}</span>
@@ -88,29 +88,6 @@
       </a>
 
       <div class="header-controls">
-        <nav class="site-nav" aria-label="Site sections">
-          <a href="/#about">
-            <svg class="nav-glyph" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-            <span>About</span>
-          </a>
-          <a href="/#projects">
-            <svg class="nav-glyph" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect></svg>
-            <span>Projects</span>
-          </a>
-          <a href="/#links">
-            <svg class="nav-glyph" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-            <span>Links</span>
-          </a>
-          <a href="/#media">
-            <svg class="nav-glyph" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5"></circle><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"></polygon></svg>
-            <span>Media</span>
-          </a>
-          <a href="{{ "" | relURL }}" aria-current="page">
-            <svg class="nav-glyph" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3.5" width="16" height="17" rx="2"></rect><line x1="8" y1="8.5" x2="16" y2="8.5"></line><line x1="8" y1="12.5" x2="16" y2="12.5"></line><line x1="8" y1="16.5" x2="12.5" y2="16.5"></line></svg>
-            <span>Blog</span>
-          </a>
-        </nav>
-
         <form class="header-utility header-search" action="{{ "search/" | relURL }}" method="get" role="search">
           <svg class="header-search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <circle cx="11" cy="11" r="8"></circle>
@@ -149,6 +126,81 @@
       </div>
     </div>
   </header>
+
+  <nav class="deck-dock" aria-label="Site decks">
+    <div class="deck-dock-list">
+      <a class="deck-card deck-card-about" data-deck="about" href="/#about">
+        <svg class="deck-scrabble-svg" viewBox="0 0 70 70" width="66" height="66" aria-hidden="true" focusable="false">
+          <defs>
+            <g id="sb-tile">
+              <rect width="8" height="8" rx="1.6" class="sb-tile-bevel"></rect>
+              <rect width="8" height="6.8" rx="1.4" class="sb-tile-face"></rect>
+              <rect x="2.3" y="2.2" width="3.4" height="2.4" rx="0.6" class="sb-tile-ink"></rect>
+            </g>
+          </defs>
+          <rect x="0.5" y="0.5" width="69" height="69" rx="3" class="sb-board"></rect>
+          <rect x="0.5" y="0.5" width="9" height="9" rx="1" class="sb-tw"></rect>
+          <rect x="60.5" y="0.5" width="9" height="9" rx="1" class="sb-tw"></rect>
+          <rect x="0.5" y="60.5" width="9" height="9" rx="1" class="sb-tw"></rect>
+          <rect x="60.5" y="60.5" width="9" height="9" rx="1" class="sb-tw"></rect>
+          <rect x="10.5" y="10.5" width="9" height="9" rx="1" class="sb-dw"></rect>
+          <rect x="50.5" y="10.5" width="9" height="9" rx="1" class="sb-dw"></rect>
+          <rect x="10.5" y="50.5" width="9" height="9" rx="1" class="sb-dw"></rect>
+          <rect x="50.5" y="50.5" width="9" height="9" rx="1" class="sb-dw"></rect>
+          <rect x="30.5" y="0.5" width="9" height="9" rx="1" class="sb-tl"></rect>
+          <rect x="0.5" y="30.5" width="9" height="9" rx="1" class="sb-tl"></rect>
+          <rect x="60.5" y="30.5" width="9" height="9" rx="1" class="sb-tl"></rect>
+          <rect x="30.5" y="60.5" width="9" height="9" rx="1" class="sb-tl"></rect>
+          <rect x="20.5" y="20.5" width="9" height="9" rx="1" class="sb-dl"></rect>
+          <rect x="40.5" y="20.5" width="9" height="9" rx="1" class="sb-dl"></rect>
+          <rect x="20.5" y="40.5" width="9" height="9" rx="1" class="sb-dl"></rect>
+          <rect x="40.5" y="40.5" width="9" height="9" rx="1" class="sb-dl"></rect>
+          <rect x="30.5" y="30.5" width="9" height="9" rx="1" class="sb-star"></rect>
+          <path d="M10 1V69M20 1V69M30 1V69M40 1V69M50 1V69M60 1V69M1 10H69M1 20H69M1 30H69M1 40H69M1 50H69M1 60H69" class="sb-grid"></path>
+          <polygon points="35,31.6 35.9,33.8 38.2,33.9 36.4,35.5 37,37.8 35,36.5 33,37.8 33.6,35.5 31.8,33.9 34.1,33.8" class="sb-star-mark"></polygon>
+          <use href="#sb-tile" x="11" y="1"></use>
+          <use href="#sb-tile" x="11" y="11"></use>
+          <use href="#sb-tile" x="11" y="21"></use>
+          <use href="#sb-tile" x="11" y="31"></use>
+          <use href="#sb-tile" x="11" y="41"></use>
+          <use href="#sb-tile" x="11" y="51"></use>
+          <use href="#sb-tile" x="21" y="11"></use>
+          <use href="#sb-tile" x="31" y="11"></use>
+          <use href="#sb-tile" x="41" y="11"></use>
+          <use href="#sb-tile" x="21" y="41"></use>
+          <use href="#sb-tile" x="31" y="41"></use>
+          <use href="#sb-tile" x="41" y="41"></use>
+          <rect x="0.5" y="0.5" width="69" height="69" rx="3" class="sb-rim"></rect>
+        </svg>
+        <span class="deck-label">About</span>
+      </a>
+
+      <a class="deck-card deck-card-stack" data-deck="projects" href="/#projects">
+        <span class="deck-pip deck-pip-tl" aria-hidden="true">◆</span>
+        <span class="deck-label">Projects</span>
+        <span class="deck-pip deck-pip-br" aria-hidden="true">◆</span>
+      </a>
+
+      <a class="deck-card deck-card-stack" data-deck="links" href="/#links">
+        <span class="deck-pip deck-pip-tl" aria-hidden="true">◆</span>
+        <span class="deck-label">Links</span>
+        <span class="deck-pip deck-pip-br" aria-hidden="true">◆</span>
+      </a>
+
+      <a class="deck-card deck-card-stack" data-deck="media" href="/#media">
+        <span class="deck-pip deck-pip-tl" aria-hidden="true">◆</span>
+        <span class="deck-label">Media</span>
+        <span class="deck-pip deck-pip-br" aria-hidden="true">◆</span>
+      </a>
+
+      <a class="deck-card deck-card-active" data-deck="blog" href="{{ "" | relURL }}" aria-current="page">
+        <span class="deck-pip deck-pip-tl" aria-hidden="true">◆</span>
+        <span class="deck-label">Blog</span>
+        <span class="deck-status">Dealt</span>
+        <span class="deck-pip deck-pip-br" aria-hidden="true">◆</span>
+      </a>
+    </div>
+  </nav>
 
   <main id="main" class="site-main" tabindex="-1">
     {{- block "main" . }}{{- end }}
