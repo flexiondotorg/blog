@@ -10,6 +10,7 @@
     data-category="{{ .category }}"
     data-category-id="{{ .categoryID }}"
     data-mapping="{{ .mapping }}"
+    data-term="{{ strings.TrimPrefix "/blog/" $.RelPermalink }}"
     data-strict="{{ .strict }}"
     data-reactions-enabled="{{ .reactionsEnabled }}"
     data-emit-metadata="{{ .emitMetadata }}"
@@ -36,6 +37,7 @@
         'data-category',
         'data-category-id',
         'data-mapping',
+        'data-term',
         'data-strict',
         'data-reactions-enabled',
         'data-emit-metadata',

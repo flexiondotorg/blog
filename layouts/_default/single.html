@@ -5,11 +5,11 @@
 {{- $isUpdated := and (not .Lastmod.IsZero) (ne (.Lastmod.Format "2006-01-02") (.Date.Format "2006-01-02")) -}}
 {{- $meta := partial "post-accent.html" . -}}
 
+<nav class="article-back" aria-label="Back to blog">
+  <a class="article-back-link" href="{{ "" | relURL }}">← Back to Blog</a>
+</nav>
 <div class="article-shell{{ if $hasTOC }} has-toc{{ end }}">
   <div class="article-column">
-    <nav class="article-back" aria-label="Back to blog">
-      <a class="article-back-link" href="{{ "" | relURL }}">← Back to Blog</a>
-    </nav>
     <article class="post-sheet" data-accent="{{ $meta.accent }}">
       <header class="article-header">
         <div class="article-eyebrow">
