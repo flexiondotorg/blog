@@ -1229,7 +1229,7 @@
     var narrow = viewportW < 640;
     var deckGap = narrow ? 8 : 24;
     var deckW = narrow
-      ? Math.max(58, Math.min(90, Math.floor((viewportW - 24 - deckGap * (deckCount - 1)) / deckCount)))
+      ? Math.max(54, Math.min(90, Math.floor((viewportW - 36 - deckGap * (deckCount - 1)) / deckCount)))
       : 104;
     var deckH = Math.round(deckW * (CARD_H / CARD_W));
     var dockStageH = DECK_STACK_MAX_LIFT + 8 + deckH + 10;
@@ -1622,7 +1622,7 @@
     var L = state.layout;
     var effCols = Math.max(1, Math.min(L.cols, count));
     var rows = Math.ceil(count / effCols);
-    var cardsTopY = L.cardsOriginY + 16;
+    var cardsTopY = L.cardsOriginY + (L.narrow ? 28 : 18);
 
     var slots = [];
     var maxBottom = cardsTopY + 180;
