@@ -71,12 +71,20 @@
     return Boolean(url && url.origin === window.location.origin);
   }
 
+  function isBlogUrl(url) {
+    return Boolean(
+      url &&
+      isSameOrigin(url) &&
+      (url.pathname === '/blog' || url.pathname.startsWith('/blog/'))
+    );
+  }
+
   function isSearchUrl(url) {
     return Boolean(url && /(?:^|\/)search\/?$/i.test(url.pathname));
   }
 
   function isPostUrl(url) {
-    if (!url || !isSameOrigin(url)) {
+    if (!url || !isBlogUrl(url)) {
       return false;
     }
     var path = url.pathname || '';
@@ -98,7 +106,7 @@
       return null;
     }
     var url = typeof href === 'string' ? toUrl(href) : href;
-    if (!url || !isSameOrigin(url) || isSearchUrl(url) || /\.xml$/i.test(url.pathname)) {
+    if (!url || !isBlogUrl(url) || isSearchUrl(url) || /\.xml$/i.test(url.pathname)) {
       return null;
     }
     var key = cacheKeyFor(url);
@@ -528,7 +536,7 @@
       launchCardRippleOut(visibleSnapshots);
 
       // CRITICAL: Update URL via pushState BEFORE swapping <main> so relative
-      // post images (faff.gif, ./stadia-controller.webp) resolve to /posts/<slug>/.
+      // post images (faff.gif, ./stadia-controller.webp) resolve to /blog/posts/<slug>/.
       window.history.pushState(
         { wimpysPjax: true, fromCard: true, wimpysScrollY: 0 },
         '',
@@ -791,7 +799,7 @@
         return;
       }
       var targetUrl = toUrl(link.getAttribute('href'));
-      if (targetUrl && isSameOrigin(targetUrl) && !isSearchUrl(targetUrl)) {
+      if (targetUrl && isBlogUrl(targetUrl) && !isSearchUrl(targetUrl)) {
         prefetchUrl(targetUrl);
       }
     }, true);
@@ -814,7 +822,7 @@
         return;
       }
       var targetUrl = toUrl(link.getAttribute('href'));
-      if (!targetUrl || !isSameOrigin(targetUrl) || isSearchUrl(targetUrl)) {
+      if (!targetUrl || !isBlogUrl(targetUrl) || isSearchUrl(targetUrl)) {
         return;
       }
       if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) {
@@ -836,7 +844,7 @@
     if (nextKey === lastLocationKey) {
       return;
     }
-    if (isSearchUrl(targetUrl) || isReducedMotion() || !supportsPjax()) {
+    if (!isBlogUrl(targetUrl) || isSearchUrl(targetUrl) || isReducedMotion() || !supportsPjax()) {
       window.location.reload();
       return;
     }

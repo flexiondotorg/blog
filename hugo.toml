@@ -1,4 +1,5 @@
-baseURL = 'https://blog.wimpys.world/'
+baseURL = 'https://wimpys.world/blog/'
+publishDir = 'public/blog'
 title = "Wimpy's World"
 locale = 'en-gb'
 defaultContentLanguage = 'en'

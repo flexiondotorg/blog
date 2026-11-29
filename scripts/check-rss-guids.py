@@ -9,11 +9,11 @@ import pathlib
 import sys
 import xml.etree.ElementTree as ET
 
-PUBLIC_DIR = pathlib.Path("public")
+PUBLIC_DIR = pathlib.Path("public/blog")
 LEGACY_CUTOFF = datetime.datetime(2026, 11, 25, 0, 0, 0, tzinfo=datetime.timezone.utc)
 LEGACY_PREFIX = "https://wimpysworld.com/posts/"
-CURRENT_PREFIX = "https://blog.wimpys.world/"
-CURRENT_POST_PREFIX = "https://blog.wimpys.world/posts/"
+CURRENT_PREFIX = "https://wimpys.world/blog/"
+CURRENT_POST_PREFIX = "https://wimpys.world/blog/posts/"
 
 
 def check_feed(feed_path: pathlib.Path) -> tuple[int, list[str]]:
@@ -69,12 +69,12 @@ def check_feed(feed_path: pathlib.Path) -> tuple[int, list[str]]:
 
 def main() -> int:
     if not PUBLIC_DIR.is_dir():
-        print("Error: public/ directory not found. Run `hugo --minify` first.", file=sys.stderr)
+        print("Error: public/blog/ directory not found. Run `hugo --minify` first.", file=sys.stderr)
         return 1
 
     feeds = sorted(PUBLIC_DIR.rglob("rss.xml"))
     if not feeds:
-        print("Error: no rss.xml files found under public/.", file=sys.stderr)
+        print("Error: no rss.xml files found under public/blog/.", file=sys.stderr)
         return 1
 
     required = [PUBLIC_DIR / "rss.xml", PUBLIC_DIR / "posts" / "rss.xml"]

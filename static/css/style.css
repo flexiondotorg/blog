@@ -1,5 +1,9 @@
 /* Catppuccin Mocha (dark default) and Catppuccin Latte (light) tokens
  * Aligned with https://wimpys.world */
+@view-transition {
+  navigation: auto;
+}
+
 :root {
   --crust: #11111b;
   --mantle: #181825;

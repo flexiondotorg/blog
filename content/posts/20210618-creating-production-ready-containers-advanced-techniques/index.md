@@ -20,7 +20,7 @@ For production-ready containers, there are three key things you want to optimise
 
 Image size and build speed ensure that your containers can move through CI/CD and test pipelines easily and efficiently. Security is critical in today's software supply chain, and containers have their own set of security issues. Thankfully, reducing container image size actually can alleviate some security issues in containers.
 
-[In my Basics article](/posts/creating-production-ready-containers-the-basics), I showed you some easy techniques to improve your `Dockerfile` using a sample "Hello World" Node.js application.
+[In my Basics article](/blog/posts/creating-production-ready-containers-the-basics), I showed you some easy techniques to improve your `Dockerfile` using a sample "Hello World" Node.js application.
 
 These basics address all three optimisations, though they only scratch the surface.
 

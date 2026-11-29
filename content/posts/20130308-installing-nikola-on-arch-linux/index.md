@@ -21,7 +21,7 @@ on Arch Linux. Nikola is a static site and blog generator written in
 [Python](http://www.python.org) that I've been using for a few months.
 
 First you'll need Python and [virtualenvwrapper](http://www.doughellmann.com/projects/virtualenvwrapper/)
-so read my [Python and virtualenv on Arch Linux and Ubuntu](/posts/python-and-virtualenv-on-arch-linux-and-ubuntu/)
+so read my [Python and virtualenv on Arch Linux and Ubuntu](/blog/posts/python-and-virtualenv-on-arch-linux-and-ubuntu/)
 blog post and get yourself equipped.
 
 Install the Nikola dependencies.

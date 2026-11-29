@@ -37,7 +37,7 @@ In short, Nuitka turns Python into C++ and then compiles the C++. Sounds like a
 good way to better protect proprietary technologies.
 
 First you'll need Python and [virtualenvwrapper](http://www.doughellmann.com/projects/virtualenvwrapper/)
-so read my [Python and virtualenv on Arch Linux and Ubuntu](/posts/python-and-virtualenv-on-arch-linux-and-ubuntu/)
+so read my [Python and virtualenv on Arch Linux and Ubuntu](/blog/posts/python-and-virtualenv-on-arch-linux-and-ubuntu/)
 blog post and get yourself equipped.
 
 Create a `virtualenv` for Nuitka.

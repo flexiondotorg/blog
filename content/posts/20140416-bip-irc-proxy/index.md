@@ -10,7 +10,7 @@ images: hero.webp
 hero: hero.webp
 ---
 
-**I switched from BIP to [ZNC](http://wiki.znc.in/ZNC), and [recommend you use ZNC instead](/posts/znc-irc-proxy/)!**
+**I switched from BIP to [ZNC](http://wiki.znc.in/ZNC), and [recommend you use ZNC instead](/blog/posts/znc-irc-proxy/)!**
 
 [BIP](http://bip.milkypond.org/) is an IRC proxy that maintains a persistent
 connection(s) to a list of IRC channels. You can then point your IRC client to

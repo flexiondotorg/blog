@@ -10,7 +10,7 @@ images: hero.webp
 hero: hero.webp
 ---
 
-I have been using the [BIP](/posts/bip-irc-proxy/) IRC proxy that maintains a
+I have been using the [BIP](/blog/posts/bip-irc-proxy/) IRC proxy that maintains a
 persistent connection to a list of IRC channels. However, I've heard good things
 about [ZNC](http://znc.in) and decided to give it a try.
 

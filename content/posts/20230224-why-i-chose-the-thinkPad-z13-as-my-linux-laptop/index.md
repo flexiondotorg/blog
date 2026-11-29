@@ -77,7 +77,7 @@ The key specifications for the laptop I ordered are AMD Ryzen 7 PRO 6850U CPU, 3
 
 I'm not a fan of the increasing trend of soldering RAM on motherboards, but that was common across all the models of laptops I was considering. If [Framework](https://frame.work/gb/en) had offered an AMD 6000 series CPU option at the time, I would've had a Framework laptop on my short list as the modular design of the Framework laptops is very appealing.
 
-And yes, I did make a compromise with the laptop specifications; that 1TB M.2 SSD is below my minimum requirement of 2TB. I did do my homework though and will present my creative upgrade solution in a future blog post. [Like and Subscribe](/posts/rss.xml) 😉
+And yes, I did make a compromise with the laptop specifications; that 1TB M.2 SSD is below my minimum requirement of 2TB. I did do my homework though and will present my creative upgrade solution in a future blog post. [Like and Subscribe](/blog/posts/rss.xml) 😉
 
 ### Build Quality & Design 💻️
 

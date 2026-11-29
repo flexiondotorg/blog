@@ -6,7 +6,7 @@ default:
 serve:
     hugo server -D
 
-# Build the minified static site into public/
+# Build the minified static site into public/blog/
 build:
     rm -rf public
     hugo --minify
@@ -25,7 +25,7 @@ preview *args: check
     fi
     wrangler versions upload {{args}}
 
-# Build, validate, and deploy blog.wimpys.world with Wrangler
+# Build, validate, and deploy wimpys.world/blog with Wrangler
 publish: check
     #!/usr/bin/env bash
     set -euo pipefail

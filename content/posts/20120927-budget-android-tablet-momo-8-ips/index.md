@@ -32,7 +32,7 @@ useful references for the rooting.
 post I&#8217;ve made a pre-rooted custom firmware for the Ployer Momo 8 IPS.
 Installing it may be easier than following the instructions below.</div>
 
-  * [Ployer Momo8 IPS Custom Firmware](/posts/2013-03-ployer-momo8-ips-custom-firmware/)
+  * [Ployer Momo8 IPS Custom Firmware](/blog/posts/2013-03-ployer-momo8-ips-custom-firmware/)
 
 -------------------------------------------------------------------------------
 

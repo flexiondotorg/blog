@@ -13,7 +13,7 @@ images:
   - "hero.webp"
 ---
 
-It took 9 episodes of [Linux Matters](https://linuxmatters.sh) for my friends and co-hosts [Alan](https://linuxmatters.sh/host/apope/) and [Mark](https://linuxmatters.sh/host/mjohnson/) to wear down 😅 my resolve to buy a [Steam Deck](https://www.steamdeck.com/en/), even [after I passed on my original Steam Deck pre-order](/posts/steambox-vs-steamdeck/).
+It took 9 episodes of [Linux Matters](https://linuxmatters.sh) for my friends and co-hosts [Alan](https://linuxmatters.sh/host/apope/) and [Mark](https://linuxmatters.sh/host/mjohnson/) to wear down 😅 my resolve to buy a [Steam Deck](https://www.steamdeck.com/en/), even [after I passed on my original Steam Deck pre-order](/blog/posts/steambox-vs-steamdeck/).
 I'm glad they did, it's a great little device and a dream come true for Linux 🐧 nerds; excellent hardware and completely hackable 🧑‍💻
 
 I ordered the 64GB model via the recently announced [Steam Deck™ Certified Refurbished](https://store.steampowered.com/sale/steamdeckrefurbished) program.

@@ -143,7 +143,7 @@ sudo ufw default deny
 Open up TCP port 22 but with rate limiting enabled which will deny connections
 from an IP address that has attempted to initiate 6 or more connections in the
 last 30 seconds. Ideal for protecting `sshd` but you should conisder other
-[SSH brute force defense](/posts/ssh-brute-force-defense/)
+[SSH brute force defense](/blog/posts/ssh-brute-force-defense/)
 techniques as well.
 
 ```bash

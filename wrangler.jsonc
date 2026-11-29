@@ -5,8 +5,12 @@
   "preview_urls": true,
   "routes": [
     {
-      "pattern": "blog.wimpys.world",
-      "custom_domain": true
+      "pattern": "wimpys.world/blog",
+      "zone_name": "wimpys.world"
+    },
+    {
+      "pattern": "wimpys.world/blog/*",
+      "zone_name": "wimpys.world"
     }
   ],
   "assets": {

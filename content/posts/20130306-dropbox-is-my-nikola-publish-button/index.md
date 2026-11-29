@@ -10,7 +10,7 @@ images: hero.webp
 hero: hero.webp
 ---
 
-When I [migrated my site to Nikola](/posts/migrating-wordpress-to-nikola/)
+When I [migrated my site to Nikola](/blog/posts/migrating-wordpress-to-nikola/)
 I wanted to ensure I could manage my blog from the shell, the web, Android
 smartphone or Android tablet. I took some inspiration from [Joe Hewitt's](http://joehewitt.com)
 article [Dropbox is my publish button](http://joehewitt.com/2011/10/03/dropbox-is-my-publish-button)

@@ -79,7 +79,7 @@
 
   <header class="site-header" id="site-header">
     <div class="header-inner">
-      <a class="brand-block" href="{{ "/" | relURL }}">
+      <a class="brand-block" href="{{ "" | relURL }}">
         <img class="brand-mark" src="{{ "icon.svg" | relURL }}" alt="" width="40" height="40">
         <div class="brand-copy">
           <span class="site-title">{{ .Site.Params.author.name }}</span>
@@ -89,29 +89,29 @@
 
       <div class="header-controls">
         <nav class="site-nav" aria-label="Site sections">
-          <a href="{{ .Site.Params.portfolioURL }}/#about" rel="noopener noreferrer">
+          <a href="/#about">
             <svg class="nav-glyph" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
             <span>About</span>
           </a>
-          <a href="{{ .Site.Params.portfolioURL }}/#projects" rel="noopener noreferrer">
+          <a href="/#projects">
             <svg class="nav-glyph" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect></svg>
             <span>Projects</span>
           </a>
-          <a href="{{ .Site.Params.portfolioURL }}/#links" rel="noopener noreferrer">
+          <a href="/#links">
             <svg class="nav-glyph" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
             <span>Links</span>
           </a>
-          <a href="{{ .Site.Params.portfolioURL }}/#media" rel="noopener noreferrer">
+          <a href="/#media">
             <svg class="nav-glyph" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5"></circle><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"></polygon></svg>
             <span>Media</span>
           </a>
-          <a href="{{ "/" | relURL }}" aria-current="page">
+          <a href="{{ "" | relURL }}" aria-current="page">
             <svg class="nav-glyph" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3.5" width="16" height="17" rx="2"></rect><line x1="8" y1="8.5" x2="16" y2="8.5"></line><line x1="8" y1="12.5" x2="16" y2="12.5"></line><line x1="8" y1="16.5" x2="12.5" y2="16.5"></line></svg>
             <span>Blog</span>
           </a>
         </nav>
 
-        <form class="header-utility header-search" action="{{ "/search/" | relURL }}" method="get" role="search">
+        <form class="header-utility header-search" action="{{ "search/" | relURL }}" method="get" role="search">
           <svg class="header-search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>

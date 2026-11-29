@@ -8,11 +8,11 @@
       {{- if eq $paginator.PageNumber 1 }}Latest Posts{{ else }}Posts{{ end -}}
     </h1>
     <nav class="section-links" aria-label="Blog index">
-      <a class="section-link" href="{{ "/tags/" | relURL }}">Tags</a>
+      <a class="section-link" href="{{ "tags/" | relURL }}">Tags</a>
       <span class="meta-sep" aria-hidden="true">·</span>
-      <a class="section-link" href="{{ "/categories/" | relURL }}">Categories</a>
+      <a class="section-link" href="{{ "categories/" | relURL }}">Categories</a>
       <span class="meta-sep" aria-hidden="true">·</span>
-      <a class="section-link" href="{{ "/posts/rss.xml" | relURL }}">RSS</a>
+      <a class="section-link" href="{{ "posts/rss.xml" | relURL }}">RSS</a>
     </nav>
   </div>
 

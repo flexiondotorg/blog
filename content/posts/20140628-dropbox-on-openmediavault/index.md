@@ -32,7 +32,7 @@ Sadly, at the time of writing, it is unfinished and I didn't have the time to
 go and learn the Open Media Vault plugin API.
 
 The Open Media Vault forum does include a [Dropbox HOW-TO](http://forums.openmediavault.org/viewtopic.php?f=13&t=70)
-which is very similar to how [I've run Dropbox on headless Linux servers](/posts/dropbox-is-my-nikola-publish-button/)
+which is very similar to how [I've run Dropbox on headless Linux servers](/blog/posts/dropbox-is-my-nikola-publish-button/)
 in the past. So, I decided to adapt my existing notes to Open Media Vault.
 
 ## Create a Dropbox Share

@@ -130,7 +130,7 @@ I've been using ChimeraOS for nearly a year and I'm extremely happy with it. I i
 - Built-in support for emulation
   - I enjoy playing retro arcade and console games, and ChimeraOS makes it easy to install and play them
 - Built-in support for Xbox Wireless Controllers
-  - [My Stadia Controllers with Bluetooth Firmware also work great with ChimeraOS](/posts/flash-stadia-controller-bluetooth-firmware-on-linux/)
+  - [My Stadia Controllers with Bluetooth Firmware also work great with ChimeraOS](/blog/posts/flash-stadia-controller-bluetooth-firmware-on-linux/)
 - Bundles current builds of Proton-GE
 - Web-based UI for managing the system/games
 
@@ -162,7 +162,7 @@ The Steam Box has a permanent home in my office, but originally I'd planned to p
 
 ChimeraOS also supports installing software via [Flathub](https://flathub.org/). I'd like to get a browser installed that can be used for streaming services like Netflix and Disney+ so we can use the Steam Box for watching TV too.
 
-I'll report back on all of this in a future post. [Like 👍️ and Subscribe ❤️](/posts/rss.xml)
+I'll report back on all of this in a future post. [Like 👍️ and Subscribe ❤️](/blog/posts/rss.xml)
 
 ## Conclusion 🏁
 

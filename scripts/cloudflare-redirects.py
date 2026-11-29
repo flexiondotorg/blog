@@ -5,7 +5,7 @@ This script is the durable record and idempotent management tool for the
 Cloudflare zone-level Dynamic Redirect Rules (`http_request_dynamic_redirect`)
 that forward the six retired blog domains (apex and `www.`) to:
 
-  1. https://blog.wimpys.world<path>[?<query>]
+  1. https://wimpys.world/blog<path>[?<query>]
      for /posts*, /tags*, /categories*, /search*, /page/*,
      /rss.xml, /index.json, and /sitemap.xml
   2. https://wimpys.world/#projects
@@ -39,7 +39,7 @@ import urllib.request
 from typing import Any
 
 CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4"
-BLOG_BASE_URL = "https://blog.wimpys.world"
+BLOG_BASE_URL = "https://wimpys.world/blog"
 PORTFOLIO_BASE_URL = "https://wimpys.world"
 
 LEGACY_ZONES: dict[str, str] = {
@@ -96,7 +96,7 @@ def build_ruleset_payload(zone_name: str) -> dict[str, Any]:
     return {
         "name": f"Legacy redirects for {zone_name}",
         "description": (
-            f"Redirect {zone_name} blog paths to blog.wimpys.world "
+            f"Redirect {zone_name} blog paths to wimpys.world/blog "
             "and portfolio paths to wimpys.world"
         ),
         "rules": [
@@ -104,7 +104,7 @@ def build_ruleset_payload(zone_name: str) -> dict[str, Any]:
                 "action": "redirect",
                 "description": (
                     f"Redirect {zone_name} blog, pagination, taxonomy, search, "
-                    "sitemap, and RSS paths to blog.wimpys.world"
+                    "sitemap, and RSS paths to wimpys.world/blog"
                 ),
                 "enabled": True,
                 "expression": f"{host_cond} and ({blog_cond})",

@@ -11,7 +11,7 @@ videos: ["https://youtu.be/Itcy13bYJfU"]
 hero: hero.webp
 ---
 
-I bought a [budget Android tablet a little while back](/posts/2012-09-quality-android-tablet-on-a-budget-ployer-momo8-ips/)
+I bought a [budget Android tablet a little while back](/blog/posts/2012-09-quality-android-tablet-on-a-budget-ployer-momo8-ips/)
 that turned out to be really rather good. However, there were issues with the
 initial firmware.
 

@@ -145,7 +145,7 @@
       var pills = [];
       for (var t = 0; t < tags.length; t += 1) {
         var slug = encodeURIComponent(String(tags[t]).toLowerCase().replace(/\s+/g, '-'));
-        pills.push('<a class="tag-pill" href="/tags/' + slug + '/">' + escapeHTML(tags[t]) + '</a>');
+        pills.push('<a class="tag-pill" href="/blog/tags/' + slug + '/">' + escapeHTML(tags[t]) + '</a>');
       }
 
       html.push(
@@ -175,7 +175,7 @@
   }
 
   function loadIndex() {
-    var indexUrl = input.dataset.indexUrl || '/index.json';
+    var indexUrl = input.dataset.indexUrl || '/blog/index.json';
     fetch(indexUrl)
       .then(function (resp) {
         if (!resp.ok) {

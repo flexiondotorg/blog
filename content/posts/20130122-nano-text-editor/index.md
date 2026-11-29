@@ -17,7 +17,7 @@ university and my first job, the Pico text editor was used to compose mail
 messages. Due to the binary only distribution of `pico`, `nano` was created as
 an free software alternative. And that is why I use `nano`.
 
-Since I [migrated my blog to Nikola](/posts/migrating-wordpress-to-nikola/)
+Since I [migrated my blog to Nikola](/blog/posts/migrating-wordpress-to-nikola/)
 I'm using `nano` more frequently as I typically write my blog posts on a remote
 shell, so I thought I'd spend some time to tweak `nano` a little.
 
