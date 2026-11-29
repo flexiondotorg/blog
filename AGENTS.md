@@ -1,6 +1,6 @@
-# blog.wimpys.world
+# wimpys.world/blog
 
-This repository builds the Hugo blog at `https://blog.wimpys.world` and deploys it to Cloudflare Workers Static Assets (`wimpys-world-blog`).
+This repository builds the Hugo blog at `https://wimpys.world/blog/` and deploys it to Cloudflare Workers Static Assets (`wimpys-world-blog`).
 
 ## Setup
 
@@ -13,11 +13,11 @@ This repository builds the Hugo blog at `https://blog.wimpys.world` and deploys 
 Run every command from the repository root inside the Nix development shell:
 
 - Preview locally with drafts: `just serve`
-- Build minified site into `public/`: `just build`
-- Build and validate all RSS feeds and legacy GUIDs: `just check`
+- Build minified site into `public/blog/`: `just build`
+- Build and validate all RSS feeds and legacy GUIDs under `public/blog/`: `just check`
 - Upload a Cloudflare Workers preview version: `just preview`
-- Build, validate, and deploy `blog.wimpys.world`: `just publish`
-- Probe live HTTP 301 redirects across all six legacy domains: `just verify-redirects`
+- Build, validate, and deploy `wimpys.world/blog`: `just publish`
+- Probe live HTTP 301 redirects across the six legacy domains: `just verify-redirects`
 
 ## PR and commit conventions
 
@@ -28,20 +28,23 @@ Run every command from the repository root inside the Nix development shell:
 
 ## Architecture notes
 
-- Deploy exclusively through Cloudflare Workers Static Assets (`wrangler.jsonc`). Do not re-add GitHub Pages deployment or SSH deployment to `malak.wimpys.world`.
+- Deploy exclusively through Cloudflare Workers Static Assets (`wrangler.jsonc`) with Worker Routes on `wimpys.world/blog` and `wimpys.world/blog/*`, `baseURL = 'https://wimpys.world/blog/'`, and `publishDir = 'public/blog'` in `hugo.toml`. Do not re-add GitHub Pages deployment or SSH deployment to `malak.wimpys.world`.
 - Do not commit generated output under `public/` or `resources/`.
+- Keep Cloudflare 301 Redirect Rules active for `blog.wimpys.world/*` (to `https://wimpys.world/blog/*`) and manage the six legacy domain redirect rulesets through `scripts/cloudflare-redirects.py`.
+- Keep standalone direct-load PixiJS in `static/js/pixi-blog.js`: load `/vendor/pixi.min.mjs` (fallback `/blog/vendor/pixi.min.mjs`) and `/data.json` for live deck counts, render the 5-deck dock and floating `224 x 314` post cards, and run recall-before-navigate when jumping to `/#<deck>`.
+- Keep `static/js/cards.js` free of PJAX interception so native browser Back works cleanly.
 - Use hero-free post bundles (`archetypes/posts.md`). Preserve real inline post images inside each post directory.
-- Maintain legacy domain 301 Redirect Rules through `scripts/cloudflare-redirects.py`.
 
 ## Companion repository
 
-This repository pairs with `flexiondotorg/flexiondotorg`, which builds `https://wimpys.world` (`internal/site/web/`) and the `flexiondotorg` GitHub profile README.
+This repository pairs with `flexiondotorg/flexiondotorg`, which builds `https://wimpys.world` (`internal/site/web/`, Worker `wimpys-world`) and the `flexiondotorg` GitHub profile README.
 
-- Keep shared chrome identical across `blog.wimpys.world` and `wimpys.world`: sticky frosted header (`min(1320px, 100%)`, `1.5px` aurora bottom hairline, `40px` `W` badge, `Projects`/`Links`/`Media`/`Blog` nav, `184px x 36px` right utility slot, three-way theme switch), three-column frosted footer (`6px` CSS circle pip, copyright, stack credit, `Sponsor ♥`), `scrollbar-gutter: stable`, and `overflow-x: clip`.
-- Keep Catppuccin Mocha and Latte tokens, `Work Sans` and `Fira Code` fonts, and the `localStorage` theme key (`wimpys-world-theme`) aligned across both sites.
-- Keep the WebGL Balatro swirl clock `(Date.now() / 1000) % (200 * Math.PI)` and static reduced-motion phase `42.0` identical across both sites so cross-site navigation does not reset the background.
-- `flexiondotorg/flexiondotorg` (`vitrine.yaml`) consumes `https://blog.wimpys.world/posts/rss.xml`. Do not move or rename `/posts/rss.xml` without updating `vitrine.yaml` in the companion repository.
-- Whenever you change the shared header, footer, palette tokens, theme key, swirl clock, or `/posts/rss.xml`, update `flexiondotorg/flexiondotorg` or explicitly flag the matching edit.
+- Maintain the SPA integration contract for `wimpys.world`: list, pagination, and taxonomy templates must emit `<script type="application/json" id="blog-cards-data">` (`layouts/partials/post-cards-json.html`), `.section-head` (or `.section-header`), and `.pagination`. Single posts must keep `<main>`, `<article>`, `.article-back` (styled alongside `.back-to-blog`), and `/blog/css/chroma.css` so the persistent SPA shell mounts them cleanly.
+- Keep shared chrome identical across `/blog/` and `wimpys.world`: sticky frosted header (`min(1320px, 100%)`, `1.5px` aurora bottom hairline, `40px` `W` badge, `Martin Wimpress` brand linking to `/`, `184px x 36px` right utility slot with search, three-way theme switch), three-column frosted footer (`0.88rem`, `6px` CSS circle pip, copyright, Hugo and Catppuccin links, `Sponsor ♥`), `scrollbar-gutter: stable`, and `overflow-x: clip`.
+- Keep Catppuccin Mocha and Latte tokens, `Work Sans` and `Fira Code` fonts, and the shared `localStorage` theme key (`wimpys-world-theme`) aligned across both sites.
+- Keep `static/js/swirl.js` neutral mist/smoke stops (`#101114`, `#17191e`, `#20232a`, `#2a2e37` for Mocha and `#e4e6ea`, `#dadde3`, `#cfd3db`, `#c5cad4` for Latte), swirl clock `(Date.now() / 1000) % (200 * Math.PI)`, static reduced-motion phase `42.0`, PixiJS card geometry (`CARD_PAD = 2`, `maxAnisotropy: 4`), and the 14 `MINI_SCRABBLE_BOARDS` in sync with `flexiondotorg/flexiondotorg`.
+- `flexiondotorg/flexiondotorg` (`vitrine.yaml`) consumes `https://wimpys.world/blog/posts/rss.xml`. Do not move or rename `/blog/posts/rss.xml` without updating `vitrine.yaml` in the companion repository.
+- Whenever you change the shared header, footer, palette tokens, theme key, swirl stops or clock, `MINI_SCRABBLE_BOARDS`, SPA selectors, or `/blog/posts/rss.xml`, update `flexiondotorg/flexiondotorg` or explicitly flag the matching edit.
 
 ## Security and secrets
 
@@ -50,9 +53,9 @@ This repository pairs with `flexiondotorg/flexiondotorg`, which builds `https://
 
 ## Gotchas
 
-- Preserve RSS `<guid>` parity: posts dated before `legacyGuidCutoff` (`2026-11-25` in `hugo.toml` and `scripts/check-rss-guids.py`) must emit `https://wimpysworld.com/posts/<slug>/` in `layouts/_default/rss.xml` so RSS readers do not repost archived articles.
+- Preserve RSS `<guid>` parity: `layouts/_default/rss.xml` must strip `/blog` from pre-cutoff posts (`legacyGuidCutoff = '2026-11-25'` in `hugo.toml`) and emit `https://wimpysworld.com/posts/<slug>/` so RSS readers do not repost archived articles. `scripts/check-rss-guids.py` validates `public/blog` on every `just check`.
+- Never use a leading `/` inside Hugo `relURL` calls and never hardcode `/posts/` in Markdown, because the site deploys under `/blog/`.
 - Keep `body` on `overflow-x: clip`, never `overflow-x: hidden`. `overflow-x: hidden` breaks `position: sticky` on the site header and post table of contents.
 - Keep `.bg-swirl` at `z-index: 0` with foreground layers at `z-index: 1` or higher. Negative `z-index` hides the WebGL canvas behind the opaque `body` background.
-- Push PJAX history state (`history.pushState`) before swapping `<main>` in `static/js/cards.js` so relative `./image.png` paths inside posts resolve against the post URL.
 - Preserve existing Giscus `repoID` and `categoryID` in `hugo.toml`. If the repository is renamed, update `params.repoURL` and `params.giscus.repo` only.
 - Do not replace the apex `A` or `AAAA` DNS records on the six legacy Cloudflare zones (`wimpysworld.com`, `wimpress.com`, `flexion.org`, `wimpress.org`, `wimpress.io`, `wimpress.co.uk`). Their `ip.<domain>` subdomains CNAME to each apex.
