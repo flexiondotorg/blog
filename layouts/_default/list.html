@@ -22,6 +22,7 @@
       {{- partial "post-card.html" (dict "page" $p "index" $i) -}}
     {{- end }}
   </div>
+  {{- partial "post-cards-json.html" $paginator.Pages -}}
   {{- partial "pagination.html" $paginator -}}
   {{- else }}
   <p>No posts found.</p>

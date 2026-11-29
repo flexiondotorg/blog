@@ -483,6 +483,99 @@ input {
 }
 
 /* 5-deck tabletop dock beneath the header (mirrors wimpys.world decks) */
+.pixi-blog-root {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.pixi-blog-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pixi-dock-slot {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+
+.pixi-dock-slot[hidden] {
+  display: none;
+}
+
+.pixi-dock-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pixi-cards-slot {
+  position: relative;
+  width: 100%;
+  pointer-events: none;
+}
+
+.pixi-a11y-decks,
+.pixi-a11y-cards {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pixi-a11y-deck-btn,
+.pixi-a11y-card-btn {
+  position: absolute;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+  line-height: 0;
+  text-decoration: none;
+  cursor: pointer;
+  pointer-events: auto;
+  border-radius: 14px;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.pixi-a11y-deck-btn:hover,
+.pixi-a11y-card-btn:hover {
+  color: transparent;
+}
+
+.pixi-a11y-deck-btn:focus-visible,
+.pixi-a11y-card-btn:focus-visible {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 4px;
+}
+
+body.pixi-dock-ready .deck-dock,
+body.pixi-blog-ready .post-grid {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .deck-dock {
   position: relative;
   z-index: 2;
@@ -1312,6 +1405,27 @@ input {
 
 .article-column {
   min-width: 0;
+}
+
+.article-back {
+  margin: 0 0 12px;
+}
+
+.article-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--subtext);
+  text-decoration: none;
+  transition: color 140ms ease, transform 140ms ease;
+}
+
+.article-back-link:hover {
+  color: var(--accent-text);
+  transform: translateX(-2px);
 }
 
 @keyframes sheet-fold-out {

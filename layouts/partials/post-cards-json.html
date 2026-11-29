@@ -1,0 +1,32 @@
+{{- $pages := . -}}
+{{- if gt (len $pages) 0 -}}
+{{- $cards := slice -}}
+{{- range $i, $p := $pages -}}
+  {{- $meta := partial "post-accent.html" $p -}}
+  {{- $tags := slice -}}
+  {{- with $p.GetTerms "tags" -}}
+    {{- range first 3 (sort . "LinkTitle") -}}
+      {{- $tags = $tags | append .LinkTitle -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $rawDesc := $p.Description -}}
+  {{- if not $rawDesc -}}
+    {{- $rawDesc = $p.Summary -}}
+  {{- end -}}
+  {{- $desc := $rawDesc | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace | truncate 180 -}}
+  {{- $slug := $p.Slug | default (urlize $p.Title) -}}
+  {{- $cards = $cards | append (dict
+    "id" (printf "post-%d-%s" $i $slug)
+    "title" ($p.Title | htmlUnescape)
+    "description" $desc
+    "url" $p.RelPermalink
+    "date" ($p.Date.Format "2 Jan 2006")
+    "dateISO" ($p.Date.Format "2006-01-02")
+    "readTime" $p.ReadingTime
+    "tags" $tags
+    "label" $meta.label
+    "accent" $meta.accent
+  ) -}}
+{{- end -}}
+<script type="application/json" id="blog-cards-data">{{ $cards | jsonify | safeJS }}</script>
+{{- end -}}
