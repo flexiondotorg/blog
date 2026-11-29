@@ -136,6 +136,8 @@
   var DECK_STACK_SLICES = 7;
   var DECK_STACK_MAX_LIFT = 14;
   var DEAL_STAGGER_SEC = 0.062;
+  var RECALL_STAGGER_SEC = 0.012;
+  var RECALL_FLIGHT_SEC = 0.28;
   var TILT_MAX_Y = 12 * (Math.PI / 180);
   var TILT_MAX_X = 10 * (Math.PI / 180);
   var TILT_PERSPECTIVE_D = 850;
@@ -260,6 +262,9 @@
 
     deckRecords: [],
     cardRecords: [],
+    recallingCards: [],
+    pendingNavUrl: null,
+    recalledForNav: false,
     particles: [],
 
     pointer: { x: 0, y: 0, active: false },
@@ -1218,6 +1223,34 @@
     }
   }
 
+  function spawnDeckArrivalSparkles(x, y, accentHex) {
+    if (!state.particlesLayer || !state.sparkleTex || isReducedMotion()) {
+      return;
+    }
+    var color = hexToNumber(accentHex);
+    var count = 4;
+    for (var i = 0; i < count; i += 1) {
+      var sp = new PIXI.Sprite(state.sparkleTex);
+      sp.anchor.set(0.5);
+      sp.tint = color;
+      var angle = (Math.PI * 2 * i) / count + seeded(x + y + i * 5) * 0.9;
+      var dist = 24 + Math.abs(seeded(y + i * 7)) * 28;
+      sp.position.set(x + Math.cos(angle) * dist, y + Math.sin(angle) * dist * 1.15);
+      sp.scale.set(0.5 + Math.abs(seeded(i + 11)) * 0.45);
+      sp.alpha = 0.95;
+      state.particlesLayer.addChild(sp);
+
+      state.particles.push({
+        sprite: sp,
+        vx: Math.cos(angle) * (36 + Math.abs(seeded(i + 23)) * 28),
+        vy: Math.sin(angle) * (36 + Math.abs(seeded(i + 31)) * 28) - 12,
+        vRot: (i % 2 === 0 ? 1 : -1) * 4.2,
+        life: 0.32,
+        maxLife: 0.32,
+      });
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Layout measurement (5-deck dock + optional dynamic blog card rows)
   // ---------------------------------------------------------------------------
@@ -1350,9 +1383,10 @@
 
     drec.topCardGroup.visible = hasCards;
     if (hasCards) {
+      var catchScale = drec.catchBump > 0 ? Math.sin(drec.catchBump * Math.PI) * 0.05 : 0;
       var recoilY = drec.recoil > 0 ? Math.sin(drec.recoil * Math.PI) * 3.5 : 0;
       drec.topCardGroup.position.set(0, -drec.visualLift + recoilY);
-      drec.topCardGroup.scale.set(drec.stackScale);
+      drec.topCardGroup.scale.set(drec.stackScale + catchScale);
 
       var countStr = String(drec.remainingCount);
       if (drec.lastRenderedCount !== countStr && drec.countText) {
@@ -1567,8 +1601,21 @@
           if (recRef && !isReducedMotion()) {
             recRef.pressBounce = 1;
           }
-          if (deck.key === 'blog' && isOnBlogHome()) {
+          if (deck.key === 'blog') {
+            if (isOnBlogHome()) {
+              ev.preventDefault();
+            }
+            return;
+          }
+          if (state.pendingNavUrl || state.recallingCards.length > 0) {
             ev.preventDefault();
+            state.pendingNavUrl = deck.href;
+            return;
+          }
+          if (!isReducedMotion() && state.cardRecords.length > 0) {
+            if (recallBlogCards(deck.href)) {
+              ev.preventDefault();
+            }
           }
         });
 
@@ -1602,6 +1649,7 @@
           scale: 1,
           pressBounce: 0,
           recoil: 0,
+          catchBump: 0,
           rot: (dIdx - (DECKS.length - 1) / 2) * 0.018,
         };
 
@@ -1685,15 +1733,119 @@
     }
   }
 
+  function destroyCardRecord(rec) {
+    if (!rec || rec.destroyed) {
+      return;
+    }
+    rec.destroyed = true;
+    rec.container.destroy({ children: true });
+    rec.texture.destroy(true);
+  }
+
+  function flushRecallingCards() {
+    var blogDeck = findDeckRecord('blog');
+    for (var i = 0; i < state.recallingCards.length; i += 1) {
+      if (blogDeck) {
+        blogDeck.remainingCount = Math.min(blogDeck.totalCount, blogDeck.remainingCount + 1);
+      }
+      destroyCardRecord(state.recallingCards[i]);
+    }
+    state.recallingCards = [];
+  }
+
+  function recallBlogCards(targetUrl) {
+    if (isReducedMotion() || state.cardRecords.length === 0) {
+      return false;
+    }
+
+    var blogDeck = findDeckRecord('blog');
+    var tx = blogDeck ? blogDeck.homeX : state.layout.viewportW / 2;
+    var ty = blogDeck ? blogDeck.homeY : state.layout.dockOriginY + 90;
+
+    // Reclaim nearest cards first so front rows clear a clean path for rows behind them.
+    var launched = [];
+    for (var i = 0; i < state.cardRecords.length; i += 1) {
+      var rec = state.cardRecords[i];
+      if (!rec.launched) {
+        continue;
+      }
+      launched.push({
+        rec: rec,
+        dist: Math.hypot(rec.x - tx, rec.y - ty),
+      });
+    }
+
+    if (launched.length === 0) {
+      return false;
+    }
+
+    // Discard any unlaunched cards (still counted in the deck stack).
+    for (var j = 0; j < state.cardRecords.length; j += 1) {
+      if (!state.cardRecords[j].launched) {
+        destroyCardRecord(state.cardRecords[j]);
+      }
+    }
+
+    var a11yCards = state.cardsSlot ? state.cardsSlot.querySelector('.pixi-a11y-cards') : null;
+    if (a11yCards) {
+      a11yCards.textContent = '';
+    }
+
+    launched.sort(function (a, b) {
+      return (a.dist - b.dist) || (a.rec.index - b.rec.index);
+    });
+
+    var stagger = launched.length > 1
+      ? Math.min(RECALL_STAGGER_SEC, 0.12 / (launched.length - 1))
+      : 0;
+
+    for (var queued = 0; queued < launched.length; queued += 1) {
+      var card = launched[queued].rec;
+      var dx = tx - card.x;
+      var leanDir = dx === 0 ? (queued % 2 === 0 ? -1 : 1) : (dx > 0 ? 1 : -1);
+      var bankDeg = 22 + Math.abs(seeded(card.index + 13)) * 13;
+
+      card.recalling = true;
+      card.recallFromX = card.x;
+      card.recallFromY = card.y;
+      card.recallFromRot = card.rot;
+      card.recallFromScaleX = card.scaleX;
+      card.recallFromScaleY = card.scaleY;
+      card.recallDelay = queued * stagger;
+      card.recallElapsed = 0;
+      card.recallDur = RECALL_FLIGHT_SEC;
+      card.recallSpin = leanDir * bankDeg * (Math.PI / 180);
+      card.recallArcX = leanDir * (18 + Math.abs(seeded(card.index + 19)) * 24);
+      card.foilMeshA.alpha = 0;
+      card.foilMeshB.alpha = 0;
+      card.tiltX = 0;
+      card.tiltY = 0;
+      if (card.isTilted) {
+        applyCardPerspective(card, 0, 0);
+        card.isTilted = false;
+      }
+      card.container.zIndex = 140 + (launched.length - queued);
+      state.recallingCards.push(card);
+    }
+
+    state.cardRecords = [];
+    state.hoveredCardId = null;
+    state.focusedCardId = null;
+    state.pendingNavUrl = targetUrl;
+    return true;
+  }
+
   function dealBlogCards() {
     if (!state.cardsLayer || !state.hasCards) {
       return;
     }
 
+    flushRecallingCards();
+    state.pendingNavUrl = null;
+    state.recalledForNav = false;
+
     for (var oldIdx = 0; oldIdx < state.cardRecords.length; oldIdx += 1) {
-      var oldRec = state.cardRecords[oldIdx];
-      oldRec.container.destroy({ children: true });
-      oldRec.texture.destroy(true);
+      destroyCardRecord(state.cardRecords[oldIdx]);
     }
     state.cardRecords = [];
     state.hoveredCardId = null;
@@ -1956,11 +2108,30 @@
       drawCardFaceToCanvas(rec.canvas, rec.item, p);
       rec.texture.source.update();
     }
+    for (var r = 0; r < state.recallingCards.length; r += 1) {
+      var rrec = state.recallingCards[r];
+      if (!rrec.destroyed) {
+        rrec.accent = accentColor(p, rrec.item.accent || 'peach');
+        rrec.shadowSprite.alpha = p.shadowAlpha;
+        drawCardFaceToCanvas(rrec.canvas, rrec.item, p);
+        rrec.texture.source.update();
+      }
+    }
   }
 
   function relayoutScene() {
     if (!state.app) {
       return;
+    }
+    if (state.recallingCards.length > 0 || state.pendingNavUrl) {
+      flushRecallingCards();
+      if (state.pendingNavUrl) {
+        var navUrl = state.pendingNavUrl;
+        state.pendingNavUrl = null;
+        state.recalledForNav = true;
+        window.location.assign(navUrl);
+        return;
+      }
     }
     measureLayout();
 
@@ -2026,7 +2197,49 @@
     var deckScale = Math.max(0.32, (L.deckW / CARD_W) * L.cardScale);
     var deckCenterIdx = (state.deckRecords.length - 1) / 2;
 
-    // 1. Animate 5-deck top dock
+    // 1. Fast magnetic recall: sweep floating Blog cards back into the Blog deck
+    if (state.recallingCards.length > 0) {
+      var recallDeck = findDeckRecord('blog');
+      for (var ri = state.recallingCards.length - 1; ri >= 0; ri -= 1) {
+        var rrec = state.recallingCards[ri];
+        if (rrec.recallDelay > 0) {
+          rrec.recallDelay -= dt;
+          continue;
+        }
+
+        rrec.recallElapsed += dt;
+        var u = Math.min(1, rrec.recallElapsed / rrec.recallDur);
+        var e = Math.pow(u, 1.55);
+
+        var rTargetX = recallDeck ? recallDeck.homeX : L.viewportW / 2;
+        var rTargetY = recallDeck ? recallDeck.homeY - recallDeck.visualLift : L.dockOriginY + 90;
+        var rTargetRot = recallDeck ? recallDeck.rot : 0;
+
+        var arc = Math.sin(u * Math.PI) * rrec.recallArcX;
+        rrec.x = rrec.recallFromX + (rTargetX - rrec.recallFromX) * e + arc;
+        rrec.y = rrec.recallFromY + (rTargetY - rrec.recallFromY) * e;
+        rrec.rot = rrec.recallFromRot + (rTargetRot + rrec.recallSpin - rrec.recallFromRot) * e;
+        rrec.scaleX = rrec.recallFromScaleX + (deckScale - rrec.recallFromScaleX) * e;
+        rrec.scaleY = rrec.recallFromScaleY + (deckScale - rrec.recallFromScaleY) * e;
+
+        rrec.container.position.set(rrec.x, rrec.y);
+        rrec.container.rotation = rrec.rot;
+        rrec.container.scale.set(rrec.scaleX, rrec.scaleY);
+        rrec.container.alpha = u > 0.84 ? Math.max(0.15, 1 - (u - 0.84) / 0.19) : 1;
+
+        if (u >= 1) {
+          if (recallDeck) {
+            recallDeck.remainingCount = Math.min(recallDeck.totalCount, recallDeck.remainingCount + 1);
+            recallDeck.catchBump = 1;
+            spawnDeckArrivalSparkles(recallDeck.homeX, recallDeck.homeY - recallDeck.visualLift, rrec.accent);
+          }
+          destroyCardRecord(rrec);
+          state.recallingCards.splice(ri, 1);
+        }
+      }
+    }
+
+    // 2. Animate 5-deck top dock
     for (var i = 0; i < state.deckRecords.length; i += 1) {
       var drec = state.deckRecords[i];
       var isHovered = state.hoveredDeckKey === drec.deck.key;
@@ -2037,6 +2250,9 @@
       }
       if (drec.recoil > 0) {
         drec.recoil = Math.max(0, drec.recoil - dt * 9.5);
+      }
+      if (drec.catchBump > 0) {
+        drec.catchBump = Math.max(0, drec.catchBump - dt * 9.0);
       }
 
       syncDeckVisual(drec, p, dt, reduced);
@@ -2054,7 +2270,20 @@
       drec.container.scale.set(drec.scale);
     }
 
-    // 2. Sparkle particles
+    // Navigate the moment all recalled Blog cards have landed in the stacked Blog deck.
+    if (state.pendingNavUrl && state.recallingCards.length === 0) {
+      var landedDeck = findDeckRecord('blog');
+      if (landedDeck) {
+        syncDeckVisual(landedDeck, p, 0, true);
+      }
+      var targetUrl = state.pendingNavUrl;
+      state.pendingNavUrl = null;
+      state.recalledForNav = true;
+      window.location.assign(targetUrl);
+      return;
+    }
+
+    // 3. Sparkle particles
     for (var pi = state.particles.length - 1; pi >= 0; pi -= 1) {
       var pt = state.particles[pi];
       pt.life -= dt;
@@ -2070,7 +2299,7 @@
       }
     }
 
-    // 3. Floating blog post cards
+    // 4. Floating blog post cards
     for (var ci = 0; ci < state.cardRecords.length; ci += 1) {
       var rec = state.cardRecords[ci];
       var cardHovered = rec.dealt && (state.hoveredCardId === rec.id || state.focusedCardId === rec.id);
@@ -2411,17 +2640,41 @@
       state.resizeTimer = window.setTimeout(relayoutScene, 100);
     });
 
-    // Cleanly reset hover/press/scroll state on browser Back (bfcache restore)
-    window.addEventListener('pageshow', function () {
+    // Cleanly reset hover/press/scroll state and restore dealt cards on bfcache Back
+    window.addEventListener('pageshow', function (ev) {
       state.hoveredDeckKey = null;
       state.hoveredCardId = null;
       state.focusedCardId = null;
       state.pointer.active = false;
       for (var i = 0; i < state.deckRecords.length; i += 1) {
         state.deckRecords[i].pressBounce = 0;
+        state.deckRecords[i].recoil = 0;
+        state.deckRecords[i].catchBump = 0;
       }
       if (state.world) {
         state.world.y = state.hasCards ? -window.scrollY : 0;
+      }
+      if (ev && ev.persisted) {
+        var needsRedeal = state.recalledForNav
+          || Boolean(state.pendingNavUrl)
+          || state.recallingCards.length > 0
+          || (state.hasCards && state.cardRecords.length === 0);
+        state.pendingNavUrl = null;
+        state.recalledForNav = false;
+        flushRecallingCards();
+        for (var pi = state.particles.length - 1; pi >= 0; pi -= 1) {
+          state.particles[pi].sprite.destroy();
+          state.particles.splice(pi, 1);
+        }
+        if (needsRedeal && state.hasCards && state.cardsData.length > 0 && state.app) {
+          var resized = window.innerWidth !== state.layout.viewportW || window.innerHeight !== state.layout.viewportH;
+          if (resized) {
+            measureLayout();
+            state.app.renderer.resize(state.layout.viewportW, state.layout.viewportH);
+            buildDecks(false);
+          }
+          dealBlogCards();
+        }
       }
     });
   }
