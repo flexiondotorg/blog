@@ -228,6 +228,17 @@
     </div>
   </footer>
 
+  <div id="card-modal" class="modal-backdrop" hidden>
+    <div id="flip-float-wrap" class="flip-float-wrap">
+      <div id="flip-scene" class="flip-scene">
+        <div id="flip-card" class="flip-card">
+          <div id="flip-face-front" class="flip-face flip-face-front" aria-hidden="true"></div>
+          <div id="flip-face-back" class="flip-face flip-face-back" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="{{ "js/theme.js" | relURL }}?v={{ substr (readFile "static/js/theme.js" | sha256) 0 10 }}" defer></script>
   <script src="{{ "js/swirl.js" | relURL }}?v={{ substr (readFile "static/js/swirl.js" | sha256) 0 10 }}" defer></script>
   <script

@@ -132,6 +132,11 @@
   var CARD_TEX_H = CARD_H + CARD_PAD * 2;
   var CARD_RADIUS = 14;
   var TEX_SCALE = 2;
+  var MODAL_MAX_W = 619;
+  var MODAL_MAX_H = 868;
+  var FLIP_IN_MS = 460;
+  var FLIP_OUT_MS = 340;
+  var MODAL_INTERACTIVE_SELECTOR = 'a, button, iframe, input, select, textarea, label, .media-player, .video-embed';
 
   var DECK_STACK_SLICES = 7;
   var DECK_STACK_MAX_LIFT = 14;
@@ -273,9 +278,19 @@
     focusedCardId: null,
     resizeTimer: 0,
 
+    activeCard: null,
+    modalOpen: false,
+    modalPhase: 'closed',
+    modalAnimRaf: 0,
+    lastFocusedEl: null,
+    openedByKeyboard: false,
+    mediaCleanup: null,
+    modalEls: null,
+
     layout: {
       viewportW: window.innerWidth,
       viewportH: window.innerHeight,
+      narrow: window.innerWidth < 640,
       dockOriginY: 96,
       dockLeft: 0,
       dockStageH: 178,
@@ -941,12 +956,16 @@
   // Top Trumps Blog Post Card Face Painter (224 x 314 @ 2x, CARD_PAD = 2)
   // ---------------------------------------------------------------------------
 
-  function drawCardFaceToCanvas(canvas, item, p) {
+  function drawCardFaceToCanvas(canvas, item, p, renderScale, pad) {
+    var scale = typeof renderScale === 'number' && renderScale > 0 ? renderScale : TEX_SCALE;
+    var padPx = typeof pad === 'number' && pad >= 0 ? pad : CARD_PAD;
     var ctx = canvas.getContext('2d');
     ctx.save();
-    ctx.setTransform(TEX_SCALE, 0, 0, TEX_SCALE, 0, 0);
-    ctx.clearRect(0, 0, CARD_TEX_W, CARD_TEX_H);
-    ctx.translate(CARD_PAD, CARD_PAD);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.clearRect(0, 0, CARD_W + padPx * 2, CARD_H + padPx * 2);
+    ctx.translate(padPx, padPx);
 
     var accent = accentColor(p, item.accent || 'peach');
     var padX = 14;
@@ -1262,7 +1281,7 @@
     var narrow = viewportW < 640;
     var deckGap = narrow ? 8 : 24;
     var deckW = narrow
-      ? Math.max(54, Math.min(90, Math.floor((viewportW - 36 - deckGap * (deckCount - 1)) / deckCount)))
+      ? Math.max(58, Math.min(90, Math.floor((viewportW - 24 - deckGap * (deckCount - 1)) / deckCount)))
       : 104;
     var deckH = Math.round(deckW * (CARD_H / CARD_W));
     var dockStageH = DECK_STACK_MAX_LIFT + 8 + deckH + 10;
@@ -1301,6 +1320,7 @@
     state.layout = {
       viewportW: viewportW,
       viewportH: viewportH,
+      narrow: narrow,
       dockOriginY: dockOriginY,
       dockLeft: dockLeft,
       dockStageH: dockStageH,
@@ -1754,6 +1774,9 @@
   }
 
   function recallBlogCards(targetUrl) {
+    if (state.modalPhase !== 'closed') {
+      cancelCardModal(false);
+    }
     if (isReducedMotion() || state.cardRecords.length === 0) {
       return false;
     }
@@ -1838,6 +1861,10 @@
   function dealBlogCards() {
     if (!state.cardsLayer || !state.hasCards) {
       return;
+    }
+
+    if (state.modalPhase !== 'closed') {
+      cancelCardModal(false);
     }
 
     flushRecallingCards();
@@ -1991,6 +2018,7 @@
           launched: reduced,
           dealt: reduced,
           sparkled: reduced,
+          pickedUp: false,
 
           phaseX: i * 1.13 + 0.5,
           phaseY: i * 0.89 + 1.7,
@@ -2006,10 +2034,12 @@
         state.cardsLayer.addChild(container);
 
         var href = safePostUrl(item.url);
+        var category = item.label || 'Blog';
+        var badge = item.readTime ? item.readTime + ' min read' : 'Blog';
         var ariaText = (item.title || 'Blog post')
-          + (item.date ? ', ' + item.date : '')
-          + (item.readTime ? ', ' + item.readTime + ' min read' : '')
-          + '. Read post.';
+          + ' (' + category + ')'
+          + (badge ? ', ' + badge : '')
+          + '. Open details.';
 
         var link = document.createElement('a');
         link.className = 'pixi-a11y-card-btn';
@@ -2049,7 +2079,8 @@
             return;
           }
           ev.preventDefault();
-          window.location.assign(href);
+          var byKeyboard = ev.detail === 0;
+          triggerCardOpen(rec, link, byKeyboard);
         });
         link.addEventListener('keydown', function (ev) {
           handleCardKeyNav(ev, i);
@@ -2123,6 +2154,9 @@
     if (!state.app) {
       return;
     }
+    if (state.modalPhase === 'flippingIn' || state.modalPhase === 'flippingOut') {
+      cancelCardModal(false);
+    }
     if (state.recallingCards.length > 0 || state.pendingNavUrl) {
       flushRecallingCards();
       if (state.pendingNavUrl) {
@@ -2176,6 +2210,10 @@
         rec.link.style.width = Math.round(L.effW) + 'px';
         rec.link.style.height = Math.round(L.effH) + 'px';
       }
+    }
+
+    if (state.modalPhase === 'open') {
+      refreshOpenModalGeometry();
     }
   }
 
@@ -2302,7 +2340,7 @@
     // 4. Floating blog post cards
     for (var ci = 0; ci < state.cardRecords.length; ci += 1) {
       var rec = state.cardRecords[ci];
-      var cardHovered = rec.dealt && (state.hoveredCardId === rec.id || state.focusedCardId === rec.id);
+      var cardHovered = !state.modalOpen && !rec.pickedUp && rec.dealt && (state.hoveredCardId === rec.id || state.focusedCardId === rec.id);
 
       if (reduced) {
         rec.x = rec.homeX;
@@ -2316,7 +2354,7 @@
           applyCardPerspective(rec, 0, 0);
           rec.isTilted = false;
         }
-        rec.container.visible = true;
+        rec.container.visible = !rec.pickedUp;
         rec.container.position.set(rec.x, rec.y);
         rec.container.rotation = rec.rot;
         rec.container.scale.set(rec.scaleX, rec.scaleY);
@@ -2354,7 +2392,7 @@
         rec.container.position.set(rec.x, rec.y);
         rec.container.rotation = rec.rot;
         rec.container.scale.set(rec.scaleX, rec.scaleY);
-        rec.container.visible = true;
+        rec.container.visible = !rec.pickedUp;
       }
 
       var bobX = cardHovered ? 0 : Math.sin(t * rec.freqX + rec.phaseX) * 3.5;
@@ -2595,6 +2633,903 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Physical 3D pick-up & 868 px locked-ratio flipped Blog card modal
+  // ---------------------------------------------------------------------------
+
+  function getModalEls() {
+    if (!state.modalEls) {
+      state.modalEls = {
+        modal: document.getElementById('card-modal'),
+        flipFloatWrap: document.getElementById('flip-float-wrap'),
+        flipScene: document.getElementById('flip-scene'),
+        flipCard: document.getElementById('flip-card'),
+        flipFront: document.getElementById('flip-face-front'),
+        flipBack: document.getElementById('flip-face-back'),
+      };
+    }
+    return state.modalEls;
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) {
+      node.className = className;
+    }
+    if (text !== undefined && text !== null) {
+      node.textContent = String(text);
+    }
+    return node;
+  }
+
+  function isInteractiveModalTarget(target) {
+    var node = target instanceof Element ? target : (target && target.parentElement);
+    return Boolean(node && node.closest(MODAL_INTERACTIVE_SELECTOR));
+  }
+
+  function makeBlogBookSVG() {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', BLOG_ICON_PATH);
+    path.setAttribute('fill', 'currentColor');
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function makeModalLink(href, className, text) {
+    var a = el('a', className, text);
+    a.href = safePostUrl(href);
+    a.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+    });
+    return a;
+  }
+
+  function stopActiveMediaPlayer() {
+    if (typeof state.mediaCleanup === 'function') {
+      var fn = state.mediaCleanup;
+      state.mediaCleanup = null;
+      try {
+        fn();
+      } catch (_) {
+        // Ignore cleanup errors on already-released media handles.
+      }
+    }
+  }
+
+  function getSavedVolume() {
+    try {
+      var raw = window.localStorage.getItem('wimpys-world-volume');
+      if (raw !== null) {
+        var parsed = parseFloat(raw);
+        if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) {
+          return parsed;
+        }
+      }
+    } catch (_) {
+      // Ignore storage access errors.
+    }
+    return 0.85;
+  }
+
+  function saveVolume(val) {
+    try {
+      window.localStorage.setItem('wimpys-world-volume', String(Math.max(0, Math.min(1, val))));
+    } catch (_) {
+      // Ignore storage access errors.
+    }
+  }
+
+  function makePlayerIconSVG(kind) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+
+    function add(tag, attrs) {
+      var node = document.createElementNS(ns, tag);
+      var keys = Object.keys(attrs);
+      for (var i = 0; i < keys.length; i += 1) {
+        node.setAttribute(keys[i], attrs[keys[i]]);
+      }
+      svg.appendChild(node);
+    }
+
+    if (kind === 'play') {
+      add('path', { d: 'M8 5.2v13.6L19 12 8 5.2Z', fill: 'currentColor' });
+    } else if (kind === 'pause') {
+      add('rect', { x: '6.5', y: '5', width: '4', height: '14', rx: '1.2', fill: 'currentColor' });
+      add('rect', { x: '13.5', y: '5', width: '4', height: '14', rx: '1.2', fill: 'currentColor' });
+    } else if (kind === 'reset') {
+      add('path', {
+        d: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '2',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      });
+    } else if (kind === 'muted') {
+      add('path', { d: 'M11 5 6 9H2v6h4l5 4V5Z', fill: 'currentColor' });
+      add('path', {
+        d: 'm15.5 9.5 5 5m0-5-5 5',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '2',
+        'stroke-linecap': 'round',
+      });
+    } else {
+      add('path', { d: 'M11 5 6 9H2v6h4l5 4V5Z', fill: 'currentColor' });
+      add('path', {
+        d: 'M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '1.9',
+        'stroke-linecap': 'round',
+      });
+    }
+    return svg;
+  }
+
+  function setRangeProgress(input, ratio) {
+    var clamped = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
+    input.style.setProperty('--range-pct', (clamped * 100).toFixed(2) + '%');
+  }
+
+  function splitSpeechChunks(rawText, maxLen) {
+    var cleaned = String(rawText || '')
+      .replace(/https?:\/\/\S+/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned) {
+      return [];
+    }
+    var sentences = cleaned.split(/(?<=[.!?])\s+/).filter(Boolean);
+    var chunks = [];
+
+    for (var i = 0; i < sentences.length; i += 1) {
+      var sentence = sentences[i];
+      if (sentence.length <= maxLen) {
+        chunks.push(sentence);
+        continue;
+      }
+      var words = sentence.split(/\s+/);
+      var buf = '';
+      for (var w = 0; w < words.length; w += 1) {
+        var word = words[w];
+        var candidate = buf ? buf + ' ' + word : word;
+        if (candidate.length <= maxLen || !buf) {
+          buf = candidate;
+        } else {
+          chunks.push(buf);
+          buf = word;
+        }
+      }
+      if (buf) {
+        chunks.push(buf);
+      }
+    }
+    return chunks;
+  }
+
+  function pickSpeechVoice(synth) {
+    if (!synth || typeof synth.getVoices !== 'function') {
+      return null;
+    }
+    var voices = synth.getVoices() || [];
+    if (voices.length === 0) {
+      return null;
+    }
+    for (var i = 0; i < voices.length; i += 1) {
+      if (/^en-GB/i.test(voices[i].lang) && /natural|neural|google|serena|daniel|martha/i.test(voices[i].name)) {
+        return voices[i];
+      }
+    }
+    for (var j = 0; j < voices.length; j += 1) {
+      if (/^en-GB/i.test(voices[j].lang)) {
+        return voices[j];
+      }
+    }
+    for (var k = 0; k < voices.length; k += 1) {
+      if (/^en/i.test(voices[k].lang)) {
+        return voices[k];
+      }
+    }
+    return voices[0];
+  }
+
+  function buildBlogSpeechPlayer(speechText) {
+    if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
+      return null;
+    }
+    var chunks = splitSpeechChunks(speechText, 210);
+    if (chunks.length === 0) {
+      return null;
+    }
+
+    var synth = window.speechSynthesis;
+    var wrap = el('div', 'media-player');
+    wrap.dataset.playerKind = 'blog-tts';
+    wrap.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+    });
+
+    var rates = [1, 1.25, 1.5];
+    var rateIdx = 0;
+
+    var top = el('div', 'player-top');
+    top.appendChild(el('span', 'player-eyebrow', 'Listen \u00b7 Text-to-Speech'));
+    var rateBtn = el('button', 'player-rate-btn', '1x');
+    rateBtn.type = 'button';
+    rateBtn.setAttribute('aria-label', 'Reading speed');
+    top.appendChild(rateBtn);
+    wrap.appendChild(top);
+
+    var center = el('div', 'player-center-controls');
+    var playBtn = el('button', 'player-play-btn');
+    playBtn.type = 'button';
+    playBtn.setAttribute('aria-label', 'Read post aloud');
+    playBtn.setAttribute('aria-pressed', 'false');
+    playBtn.appendChild(makePlayerIconSVG('play'));
+
+    var resetBtn = el('button', 'player-reset-btn');
+    resetBtn.type = 'button';
+    resetBtn.hidden = true;
+    resetBtn.setAttribute('aria-label', 'Restart reading from beginning');
+    resetBtn.appendChild(makePlayerIconSVG('reset'));
+
+    center.appendChild(playBtn);
+    center.appendChild(resetBtn);
+    wrap.appendChild(center);
+
+    var progWrap = el('div', 'player-progress-wrap');
+    var seek = document.createElement('input');
+    seek.type = 'range';
+    seek.className = 'player-range player-seek';
+    seek.min = '0';
+    seek.max = String(Math.max(0, chunks.length - 1));
+    seek.step = '1';
+    seek.value = '0';
+    seek.setAttribute('aria-label', 'Reading progress');
+    setRangeProgress(seek, 0);
+
+    var times = el('div', 'player-times');
+    var elapsedEl = el('span', '', 'Part 1 / ' + chunks.length);
+    var totalEl = el('span', '', chunks.length + (chunks.length === 1 ? ' part' : ' parts'));
+    times.appendChild(elapsedEl);
+    times.appendChild(totalEl);
+    progWrap.appendChild(seek);
+    progWrap.appendChild(times);
+    wrap.appendChild(progWrap);
+
+    var volRow = el('div', 'player-volume-row');
+    var muteBtn = el('button', 'player-mute-btn');
+    muteBtn.type = 'button';
+    muteBtn.setAttribute('aria-label', 'Mute speech');
+
+    var volInput = document.createElement('input');
+    volInput.type = 'range';
+    volInput.className = 'player-range player-vol';
+    volInput.min = '0';
+    volInput.max = '1';
+    volInput.step = '0.05';
+    var volume = getSavedVolume();
+    var muted = volume <= 0.001;
+    var lastNonZeroVol = volume > 0 ? volume : 0.85;
+    volInput.value = String(volume);
+    volInput.setAttribute('aria-label', 'Speech volume');
+    setRangeProgress(volInput, volume);
+
+    var volLabel = el('span', 'player-vol-label', Math.round(volume * 100) + '%');
+    volRow.appendChild(muteBtn);
+    volRow.appendChild(volInput);
+    volRow.appendChild(volLabel);
+    wrap.appendChild(volRow);
+
+    var statusEl = el('p', 'player-status');
+    statusEl.hidden = true;
+    wrap.appendChild(statusEl);
+
+    var currentIdx = 0;
+    var isPlaying = false;
+    var runToken = 0;
+    var disposed = false;
+
+    function setStatus(msg) {
+      statusEl.textContent = msg;
+      statusEl.hidden = !msg;
+    }
+
+    function syncPlayUI() {
+      playBtn.textContent = '';
+      playBtn.appendChild(makePlayerIconSVG(isPlaying ? 'pause' : 'play'));
+      playBtn.setAttribute('aria-label', isPlaying ? 'Pause reading' : 'Read post aloud');
+      playBtn.setAttribute('aria-pressed', String(isPlaying));
+      resetBtn.hidden = !isPlaying && currentIdx === 0;
+    }
+
+    function syncProgressUI() {
+      var denom = Math.max(1, chunks.length - 1);
+      var ratio = chunks.length <= 1 ? (isPlaying ? 1 : 0) : currentIdx / denom;
+      seek.value = String(currentIdx);
+      setRangeProgress(seek, ratio);
+      elapsedEl.textContent = 'Part ' + (currentIdx + 1) + ' / ' + chunks.length;
+    }
+
+    function syncVolumeUI() {
+      var eff = muted ? 0 : volume;
+      muteBtn.textContent = '';
+      muteBtn.appendChild(makePlayerIconSVG(eff <= 0.001 ? 'muted' : 'volume'));
+      muteBtn.setAttribute('aria-label', eff <= 0.001 ? 'Unmute speech' : 'Mute speech');
+      volInput.value = String(eff);
+      setRangeProgress(volInput, eff);
+      volLabel.textContent = Math.round(eff * 100) + '%';
+    }
+    syncVolumeUI();
+    syncProgressUI();
+
+    function speakFrom(index) {
+      if (disposed) {
+        return;
+      }
+      var token = ++runToken;
+      synth.cancel();
+
+      if (index >= chunks.length) {
+        isPlaying = false;
+        currentIdx = 0;
+        syncPlayUI();
+        syncProgressUI();
+        setStatus('');
+        return;
+      }
+
+      currentIdx = index;
+      isPlaying = true;
+      syncPlayUI();
+      syncProgressUI();
+      setStatus('');
+
+      var utter = new window.SpeechSynthesisUtterance(chunks[index]);
+      var voice = pickSpeechVoice(synth);
+      if (voice) {
+        utter.voice = voice;
+        utter.lang = voice.lang;
+      } else {
+        utter.lang = 'en-GB';
+      }
+      utter.rate = rates[rateIdx];
+      utter.volume = muted ? 0 : volume;
+
+      utter.onend = function () {
+        if (disposed || token !== runToken) {
+          return;
+        }
+        speakFrom(index + 1);
+      };
+
+      utter.onerror = function (ev) {
+        if (disposed || token !== runToken) {
+          return;
+        }
+        if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) {
+          return;
+        }
+        isPlaying = false;
+        syncPlayUI();
+        setStatus('No browser speech voice available.');
+      };
+
+      synth.speak(utter);
+    }
+
+    playBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (disposed) {
+        return;
+      }
+      if (isPlaying) {
+        runToken += 1;
+        synth.cancel();
+        isPlaying = false;
+        syncPlayUI();
+        setStatus('Paused');
+      } else {
+        speakFrom(currentIdx);
+      }
+    });
+
+    resetBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (disposed) {
+        return;
+      }
+      runToken += 1;
+      synth.cancel();
+      currentIdx = 0;
+      isPlaying = false;
+      syncPlayUI();
+      syncProgressUI();
+      setStatus('');
+    });
+
+    rateBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      rateIdx = (rateIdx + 1) % rates.length;
+      rateBtn.textContent = rates[rateIdx] + 'x';
+      if (isPlaying) {
+        speakFrom(currentIdx);
+      }
+    });
+
+    seek.addEventListener('input', function () {
+      currentIdx = Math.max(0, Math.min(chunks.length - 1, parseInt(seek.value, 10) || 0));
+      syncProgressUI();
+    });
+
+    seek.addEventListener('change', function () {
+      currentIdx = Math.max(0, Math.min(chunks.length - 1, parseInt(seek.value, 10) || 0));
+      syncProgressUI();
+      if (isPlaying) {
+        speakFrom(currentIdx);
+      }
+    });
+
+    volInput.addEventListener('input', function () {
+      var v = Math.max(0, Math.min(1, parseFloat(volInput.value) || 0));
+      volume = v;
+      muted = v <= 0.001;
+      if (v > 0.001) {
+        lastNonZeroVol = v;
+        saveVolume(v);
+      }
+      syncVolumeUI();
+      if (isPlaying) {
+        speakFrom(currentIdx);
+      }
+    });
+
+    muteBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (muted || volume <= 0.001) {
+        muted = false;
+        volume = lastNonZeroVol;
+        saveVolume(lastNonZeroVol);
+      } else {
+        lastNonZeroVol = volume;
+        muted = true;
+      }
+      syncVolumeUI();
+      if (isPlaying) {
+        speakFrom(currentIdx);
+      }
+    });
+
+    state.mediaCleanup = function () {
+      disposed = true;
+      runToken += 1;
+      isPlaying = false;
+      synth.cancel();
+    };
+
+    return wrap;
+  }
+
+  function buildBlogModalContent(item) {
+    var scroll = el('div', 'flip-back-scroll');
+    var primaryURL = safePostUrl(item.url);
+    var titleText = item.title || 'Blog Post';
+    var category = item.label || 'Blog';
+    var dateLabel = item.date || item.dateISO || '';
+    var readTime = Number(item.readTime) || 0;
+    var summary = item.description || '';
+
+    var header = el('div', 'modal-header');
+    var titleGroup = el('div', 'modal-title-group');
+
+    var art = el('div', 'modal-art is-brand-icon');
+    art.appendChild(makeBlogBookSVG());
+    var artLink = makeModalLink(primaryURL, 'modal-art-link');
+    artLink.setAttribute('aria-label', 'Open ' + titleText);
+    artLink.appendChild(art);
+    titleGroup.appendChild(artLink);
+
+    var titleCol = el('div', 'modal-title-col');
+    var h2 = el('h2', 'modal-title');
+    h2.id = 'modal-title';
+    h2.appendChild(makeModalLink(primaryURL, 'modal-title-link', titleText));
+    titleCol.appendChild(h2);
+
+    var eyebrowParts = [category];
+    if (dateLabel) {
+      eyebrowParts.push(dateLabel);
+    }
+    titleCol.appendChild(el('p', 'modal-eyebrow', eyebrowParts.join(' \u00b7 ')));
+    titleGroup.appendChild(titleCol);
+    header.appendChild(titleGroup);
+    scroll.appendChild(header);
+
+    var mediaStats = el('div', 'detail-stats');
+    if (readTime > 0) {
+      mediaStats.appendChild(el('span', 'detail-stat', readTime + ' min read'));
+    }
+    if (dateLabel) {
+      mediaStats.appendChild(el('span', 'detail-stat', dateLabel));
+    }
+    if (mediaStats.childElementCount > 0) {
+      scroll.appendChild(mediaStats);
+    }
+
+    if (summary) {
+      scroll.appendChild(el('p', 'modal-desc', summary));
+      var ttsPlayer = buildBlogSpeechPlayer(summary);
+      if (ttsPlayer) {
+        scroll.appendChild(ttsPlayer);
+      }
+    }
+
+    var mediaActions = el('div', 'detail-actions');
+    mediaActions.appendChild(makeModalLink(primaryURL, 'action-btn is-primary', 'Read full post \u2197'));
+    scroll.appendChild(mediaActions);
+
+    return scroll;
+  }
+
+  function fallbackModalDimensions() {
+    var h = Math.min(MODAL_MAX_H, window.innerHeight * 0.9, (window.innerWidth * 0.9 * CARD_H) / CARD_W);
+    var w = Math.min(MODAL_MAX_W, (h * CARD_W) / CARD_H);
+    return { w: w, h: h };
+  }
+
+  function captureCardFrontDataURL(rec, targetH) {
+    if (!rec) {
+      return '';
+    }
+    var desiredH = Number(targetH) > 0 ? Number(targetH) : fallbackModalDimensions().h;
+    var scale = Math.min(4, Math.max(TEX_SCALE, Math.ceil((desiredH / CARD_H) * (window.devicePixelRatio || 1))));
+
+    if (rec.item) {
+      try {
+        var p = palette();
+        var hiRes = document.createElement('canvas');
+        hiRes.width = Math.round(CARD_W * scale);
+        hiRes.height = Math.round(CARD_H * scale);
+        drawCardFaceToCanvas(hiRes, rec.item, p, scale, 0);
+        return hiRes.toDataURL('image/png');
+      } catch (_) {
+        // Fall back to cropping the tabletop texture canvas below.
+      }
+    }
+
+    if (!rec.canvas) {
+      return '';
+    }
+    try {
+      var crop = document.createElement('canvas');
+      crop.width = Math.round(CARD_W * TEX_SCALE);
+      crop.height = Math.round(CARD_H * TEX_SCALE);
+      var padPx = Math.round(CARD_PAD * TEX_SCALE);
+      var ctx = crop.getContext('2d');
+      ctx.clearRect(0, 0, crop.width, crop.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(rec.canvas, padPx, padPx, crop.width, crop.height, 0, 0, crop.width, crop.height);
+      return crop.toDataURL('image/png');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function mountFrontFaceSnapshot(rec, targetH) {
+    var els = getModalEls();
+    if (!els.flipFront) {
+      return;
+    }
+    els.flipFront.textContent = '';
+    var dataURL = captureCardFrontDataURL(rec, targetH);
+    if (dataURL) {
+      var img = document.createElement('img');
+      img.className = 'flip-front-img';
+      img.src = dataURL;
+      img.alt = '';
+      img.draggable = false;
+      els.flipFront.appendChild(img);
+    }
+  }
+
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function formatFlightTransform(dx, dy, rz, sx, sy, rx, ry) {
+    return (
+      'translate3d(' + dx.toFixed(2) + 'px, ' + dy.toFixed(2) + 'px, 0) '
+      + 'rotateZ(' + rz.toFixed(4) + 'rad) '
+      + 'scale(' + sx.toFixed(4) + ', ' + sy.toFixed(4) + ') '
+      + 'rotateX(' + rx.toFixed(2) + 'deg) '
+      + 'rotateY(' + ry.toFixed(2) + 'deg)'
+    );
+  }
+
+  function finishModalClose(restoreFocus) {
+    stopActiveMediaPlayer();
+    if (state.modalAnimRaf) {
+      window.cancelAnimationFrame(state.modalAnimRaf);
+      state.modalAnimRaf = 0;
+    }
+
+    var rec = state.activeCard;
+    if (rec && !rec.destroyed) {
+      rec.container.visible = true;
+      rec.pickedUp = false;
+    }
+
+    state.activeCard = null;
+    state.modalOpen = false;
+    state.modalPhase = 'closed';
+    state.hoveredCardId = null;
+    state.focusedCardId = null;
+
+    var els = getModalEls();
+    if (els.flipFloatWrap) {
+      els.flipFloatWrap.classList.remove('is-floating');
+    }
+    if (els.flipCard) {
+      els.flipCard.classList.remove('is-settled');
+      els.flipCard.style.transform = '';
+    }
+    if (els.flipBack) {
+      els.flipBack.textContent = '';
+      delete els.flipBack.dataset.cardAccent;
+    }
+    if (els.modal) {
+      els.modal.style.setProperty('--backdrop-progress', '0');
+      els.modal.hidden = true;
+    }
+    document.body.classList.remove('modal-open');
+
+    var returnTarget = state.lastFocusedEl;
+    var shouldRestoreFocus = Boolean(restoreFocus && state.openedByKeyboard);
+    state.lastFocusedEl = null;
+    state.openedByKeyboard = false;
+    if (shouldRestoreFocus && returnTarget && typeof returnTarget.focus === 'function') {
+      returnTarget.focus();
+    } else if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+  }
+
+  function cancelCardModal(restoreFocus) {
+    if (state.modalPhase === 'closed' && !state.modalOpen) {
+      return;
+    }
+    finishModalClose(Boolean(restoreFocus));
+  }
+
+  function refreshOpenModalGeometry() {
+    var els = getModalEls();
+    if (state.modalPhase !== 'open' || !els.modal || !els.flipFloatWrap || !els.flipCard) {
+      return;
+    }
+    els.modal.style.setProperty('--backdrop-progress', '1');
+    els.flipCard.style.transform = 'rotateY(180deg)';
+    els.flipCard.classList.add('is-settled');
+    els.flipFloatWrap.style.width = '';
+    els.flipFloatWrap.style.height = '';
+    els.flipFloatWrap.classList.toggle('is-floating', !isReducedMotion());
+  }
+
+  function applyBackFaceBranding(item) {
+    var els = getModalEls();
+    if (!els.flipBack) {
+      return;
+    }
+    delete els.flipBack.dataset.cardAccent;
+    var acc = String((item && item.accent) || 'peach').toLowerCase().trim();
+    if (acc) {
+      els.flipBack.dataset.cardAccent = acc;
+    }
+  }
+
+  function triggerCardOpen(rec, triggerEl, byKeyboard) {
+    var els = getModalEls();
+    if (state.modalPhase !== 'closed' || !els.modal || !els.flipFloatWrap || !els.flipCard || !els.flipBack) {
+      window.location.assign(safePostUrl(rec && rec.item && rec.item.url));
+      return;
+    }
+
+    state.lastFocusedEl = triggerEl || document.activeElement;
+    state.openedByKeyboard = Boolean(byKeyboard);
+    state.activeCard = rec;
+    state.modalOpen = true;
+    state.hoveredCardId = null;
+    state.focusedCardId = null;
+
+    var startX = rec.x;
+    var startY = rec.y - window.scrollY;
+    var startRot = rec.rot;
+    var cardScale = state.layout.cardScale || 1;
+    var startW = CARD_W * (rec.scaleX || cardScale);
+    var startH = CARD_H * (rec.scaleY || cardScale);
+
+    stopActiveMediaPlayer();
+    applyBackFaceBranding(rec.item);
+    els.flipBack.textContent = '';
+    els.flipBack.appendChild(buildBlogModalContent(rec.item));
+    els.flipFloatWrap.classList.remove('is-floating');
+    els.flipCard.classList.remove('is-settled');
+    els.flipCard.style.transform = '';
+
+    els.modal.hidden = false;
+    document.body.classList.add('modal-open');
+
+    var fallback = fallbackModalDimensions();
+    var rect = els.flipFloatWrap.getBoundingClientRect();
+    var targetW = rect.width || fallback.w;
+    var targetH = rect.height || fallback.h;
+    mountFrontFaceSnapshot(rec, targetH);
+
+    if (isReducedMotion() || !state.app) {
+      if (rec && !rec.destroyed) {
+        rec.container.visible = false;
+        rec.pickedUp = true;
+      }
+      els.modal.style.setProperty('--backdrop-progress', '1');
+      els.flipCard.style.transform = 'rotateY(180deg)';
+      els.flipCard.classList.add('is-settled');
+      state.modalPhase = 'open';
+      els.flipBack.focus();
+      return;
+    }
+
+    var targetCx = rect.left + targetW / 2;
+    var targetCy = rect.top + targetH / 2;
+
+    var startDx = startX - targetCx;
+    var startDy = startY - targetCy;
+    var startSx = startW / targetW;
+    var startSy = startH / targetH;
+
+    // Place flying card on the exact tabletop slot and hide the PixiJS sprite on the same frame.
+    els.modal.style.setProperty('--backdrop-progress', '0');
+    els.flipCard.style.transform = formatFlightTransform(startDx, startDy, startRot, startSx, startSy, 0, 0);
+    if (rec && !rec.destroyed) {
+      rec.container.visible = false;
+      rec.pickedUp = true;
+    }
+
+    state.modalPhase = 'flippingIn';
+    var startTime = performance.now();
+
+    function stepIn(now) {
+      if (state.modalPhase !== 'flippingIn') {
+        return;
+      }
+      var rawT = Math.min(1, Math.max(0, (now - startTime) / FLIP_IN_MS));
+      var e = easeOutCubic(rawT);
+
+      var dx = startDx * (1 - e);
+      var dy = startDy * (1 - e);
+      var sx = startSx + (1 - startSx) * e;
+      var sy = startSy + (1 - startSy) * e;
+      var rz = startRot * (1 - e);
+      var ry = 180 * e;
+      var rx = Math.sin(rawT * Math.PI) * 10;
+
+      els.flipCard.style.transform = formatFlightTransform(dx, dy, rz, sx, sy, rx, ry);
+      els.modal.style.setProperty('--backdrop-progress', e.toFixed(3));
+
+      if (rawT < 1) {
+        state.modalAnimRaf = window.requestAnimationFrame(stepIn);
+        return;
+      }
+
+      state.modalAnimRaf = 0;
+      state.modalPhase = 'open';
+      els.flipCard.style.transform = 'rotateY(180deg)';
+      els.flipCard.classList.add('is-settled');
+      els.modal.style.setProperty('--backdrop-progress', '1');
+      els.flipFloatWrap.classList.add('is-floating');
+      els.flipBack.focus();
+    }
+
+    state.modalAnimRaf = window.requestAnimationFrame(stepIn);
+  }
+
+  function closeDetailModal() {
+    var els = getModalEls();
+    if (state.modalPhase !== 'open' || !els.modal || !els.flipFloatWrap || !els.flipCard) {
+      return;
+    }
+    stopActiveMediaPlayer();
+
+    var rec = state.activeCard;
+    if (isReducedMotion() || !state.app || !rec || rec.destroyed) {
+      finishModalClose(true);
+      return;
+    }
+
+    state.modalPhase = 'flippingOut';
+    els.flipFloatWrap.classList.remove('is-floating');
+    els.flipCard.classList.remove('is-settled');
+
+    var fallback = fallbackModalDimensions();
+    var rect = els.flipFloatWrap.getBoundingClientRect();
+    var fromW = rect.width || fallback.w;
+    var fromH = rect.height || fallback.h;
+    var fromCx = rect.left + fromW / 2;
+    var fromCy = rect.top + fromH / 2;
+    var startTime = performance.now();
+
+    function stepOut(now) {
+      if (state.modalPhase !== 'flippingOut') {
+        return;
+      }
+      if (!rec || rec.destroyed) {
+        finishModalClose(true);
+        return;
+      }
+
+      var rawT = Math.min(1, Math.max(0, (now - startTime) / FLIP_OUT_MS));
+      var e = easeOutCubic(rawT);
+
+      var cardScale = state.layout.cardScale || 1;
+      var endX = rec.x;
+      var endY = rec.y - window.scrollY;
+      var endRot = rec.rot;
+      var endSx = (CARD_W * (rec.scaleX || cardScale)) / fromW;
+      var endSy = (CARD_H * (rec.scaleY || cardScale)) / fromH;
+
+      var dx = (endX - fromCx) * e;
+      var dy = (endY - fromCy) * e;
+      var sx = 1 + (endSx - 1) * e;
+      var sy = 1 + (endSy - 1) * e;
+      var rz = endRot * e;
+      var ry = 180 * (1 - e);
+      var rx = Math.sin(rawT * Math.PI) * 8;
+
+      els.flipCard.style.transform = formatFlightTransform(dx, dy, rz, sx, sy, rx, ry);
+      els.modal.style.setProperty('--backdrop-progress', (1 - e).toFixed(3));
+
+      if (rawT < 1) {
+        state.modalAnimRaf = window.requestAnimationFrame(stepOut);
+        return;
+      }
+
+      state.modalAnimRaf = 0;
+      finishModalClose(true);
+    }
+
+    state.modalAnimRaf = window.requestAnimationFrame(stepOut);
+  }
+
+  function trapModalFocus(ev) {
+    var els = getModalEls();
+    if (!state.modalOpen || ev.key !== 'Tab' || !els.flipBack) {
+      return;
+    }
+    var focusable = els.flipBack.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])'
+    );
+    if (focusable.length === 0) {
+      return;
+    }
+    var first = focusable[0];
+    var last = focusable[focusable.length - 1];
+    if (ev.shiftKey && document.activeElement === first) {
+      ev.preventDefault();
+      last.focus();
+    } else if (!ev.shiftKey && document.activeElement === last) {
+      ev.preventDefault();
+      first.focus();
+    }
+  }
+
   function bindGlobalEvents() {
     // Watch data-theme attribute mutations on <html> for Mocha/Latte sync
     if (typeof window.MutationObserver === 'function') {
@@ -2602,6 +3537,9 @@
         var next = document.documentElement.dataset.theme === 'latte' ? 'latte' : 'mocha';
         if (next !== state.theme) {
           state.theme = next;
+          if (state.modalPhase !== 'closed') {
+            cancelCardModal(false);
+          }
           refreshPixiForTheme();
         }
       });
@@ -2610,6 +3548,49 @@
         attributeFilter: ['data-theme'],
       });
     }
+
+    var els = getModalEls();
+    if (els.modal) {
+      els.modal.addEventListener('click', function (ev) {
+        if (isInteractiveModalTarget(ev.target)) {
+          return;
+        }
+        if (ev.target === els.modal) {
+          closeDetailModal();
+        }
+      });
+    }
+
+    if (els.flipBack) {
+      els.flipBack.addEventListener('click', function (ev) {
+        if (state.modalPhase !== 'open') {
+          return;
+        }
+        var sel = window.getSelection && window.getSelection();
+        if (sel && String(sel).trim().length > 0) {
+          return;
+        }
+        if (isInteractiveModalTarget(ev.target)) {
+          return;
+        }
+        closeDetailModal();
+      });
+    }
+
+    document.addEventListener('keydown', function (ev) {
+      if (state.modalOpen && ev.key === 'Escape') {
+        ev.preventDefault();
+        if (state.modalPhase === 'flippingIn') {
+          cancelCardModal(true);
+        } else {
+          closeDetailModal();
+        }
+        return;
+      }
+      trapModalFocus(ev);
+    });
+
+    window.addEventListener('beforeunload', stopActiveMediaPlayer);
 
     if (reducedMotionMQ && typeof reducedMotionMQ.addEventListener === 'function') {
       reducedMotionMQ.addEventListener('change', function () {
@@ -2642,6 +3623,9 @@
 
     // Cleanly reset hover/press/scroll state and restore dealt cards on bfcache Back
     window.addEventListener('pageshow', function (ev) {
+      if (state.modalPhase !== 'closed') {
+        cancelCardModal(false);
+      }
       state.hoveredDeckKey = null;
       state.hoveredCardId = null;
       state.focusedCardId = null;
