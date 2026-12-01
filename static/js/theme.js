@@ -1,5 +1,6 @@
 (function () {
   var STORAGE_KEY = 'wimpys-world-theme';
+  var SFX_STORAGE_KEY = 'wimpys-world-sfx';
   var colorSchemeMQ = window.matchMedia
     ? window.matchMedia('(prefers-color-scheme: light)')
     : { matches: false };
@@ -76,15 +77,70 @@
     }
   }
 
+  function readSfxEnabled() {
+    try {
+      return localStorage.getItem(SFX_STORAGE_KEY) !== 'off';
+    } catch (_) {
+      return document.documentElement.dataset.sfx !== 'off';
+    }
+  }
+
+  function syncSfxToggle(enabled) {
+    document.documentElement.dataset.sfx = enabled ? 'on' : 'off';
+    var btn = document.getElementById('sfx-toggle');
+    if (!btn) {
+      return;
+    }
+    var label = enabled ? 'Mute tabletop sounds' : 'Enable tabletop sounds';
+    btn.setAttribute('aria-pressed', String(enabled));
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+    var onIcon = btn.querySelector('.sfx-icon--on');
+    var offIcon = btn.querySelector('.sfx-icon--off');
+    if (onIcon) {
+      onIcon.hidden = !enabled;
+    }
+    if (offIcon) {
+      offIcon.hidden = enabled;
+    }
+  }
+
+  function applySfx(enabled) {
+    var nextEnabled = Boolean(enabled);
+    try {
+      localStorage.setItem(SFX_STORAGE_KEY, nextEnabled ? 'on' : 'off');
+    } catch (_) {
+      // Ignore storage quota or private-browsing errors.
+    }
+    syncSfxToggle(nextEnabled);
+    try {
+      window.dispatchEvent(
+        new CustomEvent('wimpys-sfx-change', {
+          detail: { enabled: nextEnabled },
+        })
+      );
+    } catch (_) {
+      // Ignore CustomEvent issues in legacy browsers.
+    }
+  }
+
   function init() {
     var initialMode = document.documentElement.dataset.themeMode || 'system';
     syncButtons(initialMode);
+    syncSfxToggle(readSfxEnabled());
 
     var buttons = document.querySelectorAll('.theme-opt[data-theme-mode]');
     for (var i = 0; i < buttons.length; i += 1) {
       buttons[i].addEventListener('click', function (event) {
         var nextMode = event.currentTarget.dataset.themeMode;
         applyMode(nextMode);
+      });
+    }
+
+    var sfxBtn = document.getElementById('sfx-toggle');
+    if (sfxBtn) {
+      sfxBtn.addEventListener('click', function () {
+        applySfx(!readSfxEnabled());
       });
     }
 

@@ -281,6 +281,7 @@
     activeCard: null,
     modalOpen: false,
     modalPhase: 'closed',
+    suppressHoverSfxUntil: 0,
     modalAnimRaf: 0,
     lastFocusedEl: null,
     openedByKeyboard: false,
@@ -337,6 +338,371 @@
   function isReducedMotion() {
     return Boolean(reducedMotionMQ && reducedMotionMQ.matches);
   }
+
+  // ---------------------------------------------------------------------------
+  // Subtle Web Audio card foley engine (shared /sfx/ clips, lazy gesture unlock)
+  // ---------------------------------------------------------------------------
+
+  var SFX_STORAGE_KEY = 'wimpys-world-sfx';
+  var SFX_BASE_MASTER_GAIN = 0.22;
+  var SFX_MAX_VOICES = 6;
+  var SFX_CARD_DEAL_COOLDOWN_MS = 45;
+  var SFX_CARD_STACK_COOLDOWN_MS = 50;
+  var SFX_CARD_HOVER_COOLDOWN_MS = 90;
+  var SFX_CARD_UNHOVER_COOLDOWN_MS = 75;
+  var SFX_CARD_UNHOVER_DEBOUNCE_MS = 110;
+
+  var SFX_POOLS = {
+    cardDeal: ['card-deal-1', 'card-deal-2', 'card-deal-3', 'card-deal-4', 'card-deal-5'],
+    cardHover: ['card-hover-1'],
+  };
+
+  var SFX_ALL_CLIPS = SFX_POOLS.cardDeal
+    .concat(SFX_POOLS.cardHover)
+    .concat(['card-flip-open', 'card-flip-close']);
+
+  var tabletopSfx = (function () {
+    var enabled = true;
+    try {
+      if (window.localStorage.getItem(SFX_STORAGE_KEY) === 'off') {
+        enabled = false;
+      }
+    } catch (_) {
+      enabled = document.documentElement.dataset.sfx !== 'off';
+    }
+
+    var unlocked = false;
+    var gesturesBound = false;
+    var audioCtx = null;
+    var masterGain = null;
+    var ext = '';
+    var preloadPromise = null;
+    var lastCardDealAt = -Infinity;
+    var lastCardStackAt = -Infinity;
+    var lastCardHoverAt = -Infinity;
+    var lastCardUnhoverAt = -Infinity;
+    var pendingUnhoverTimer = 0;
+    var playCount = 0;
+
+    var buffers = new Map();
+    var activeVoices = new Set();
+    var lastPoolIdx = new Map();
+
+    function detectExt() {
+      if (ext) {
+        return ext;
+      }
+      try {
+        var probe = new Audio();
+        if (typeof probe.canPlayType === 'function' && probe.canPlayType('audio/ogg; codecs="opus"') !== '') {
+          ext = 'ogg';
+          return ext;
+        }
+      } catch (_) {
+        // Fall back to MP3 when HTMLAudioElement probing is unavailable.
+      }
+      ext = 'mp3';
+      return ext;
+    }
+
+    function isMediaSpeaking() {
+      try {
+        if (window.speechSynthesis && window.speechSynthesis.speaking) {
+          return true;
+        }
+      } catch (_) {
+        // Ignore speechSynthesis access errors.
+      }
+      return false;
+    }
+
+    function ensureContext() {
+      if (!audioCtx) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (typeof Ctx !== 'function') {
+          return null;
+        }
+        try {
+          audioCtx = new Ctx();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = SFX_BASE_MASTER_GAIN;
+          masterGain.connect(audioCtx.destination);
+        } catch (_) {
+          audioCtx = null;
+          masterGain = null;
+          return null;
+        }
+      }
+      if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+        audioCtx.resume().catch(function () {});
+      }
+      return audioCtx;
+    }
+
+    function preload() {
+      if (preloadPromise) {
+        return preloadPromise;
+      }
+      var ctx = ensureContext();
+      if (!ctx) {
+        return Promise.resolve();
+      }
+      var format = detectExt();
+      preloadPromise = Promise.allSettled(
+        SFX_ALL_CLIPS.map(async function (name) {
+          try {
+            var resp = await fetch('/sfx/' + name + '.' + format, { credentials: 'same-origin' });
+            if (!resp.ok) {
+              return;
+            }
+            var raw = await resp.arrayBuffer();
+            var decoded = await ctx.decodeAudioData(raw.slice(0));
+            if (decoded) {
+              buffers.set(name, decoded);
+            }
+          } catch (_) {
+            // Non-fatal on offline, aborted, or unsupported decode paths.
+          }
+        })
+      );
+      return preloadPromise;
+    }
+
+    function unlock() {
+      unlocked = true;
+      if (!enabled) {
+        return;
+      }
+      ensureContext();
+      preload();
+    }
+
+    function setEnabled(nextEnabled) {
+      enabled = Boolean(nextEnabled);
+      if (!enabled) {
+        cancelPendingCardUnhover();
+      }
+      if (enabled && state.hasCards) {
+        unlock();
+      }
+    }
+
+    function pickNonRepeating(poolName) {
+      var pool = SFX_POOLS[poolName];
+      if (!pool || pool.length === 0) {
+        return '';
+      }
+      if (pool.length === 1) {
+        return pool[0];
+      }
+      var prev = lastPoolIdx.has(poolName) ? lastPoolIdx.get(poolName) : -1;
+      var idx = Math.floor(Math.random() * pool.length);
+      if (idx === prev) {
+        idx = (idx + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+      }
+      lastPoolIdx.set(poolName, idx);
+      return pool[idx];
+    }
+
+    function playClip(name, opts) {
+      if (!enabled || !unlocked || !name || isMediaSpeaking()) {
+        return false;
+      }
+      var ctx = ensureContext();
+      if (!ctx || !masterGain) {
+        return false;
+      }
+      var buffer = buffers.get(name);
+      if (!buffer || activeVoices.size >= SFX_MAX_VOICES) {
+        return false;
+      }
+
+      var options = opts || {};
+      var targetGain = Number.isFinite(options.gain) ? options.gain : SFX_BASE_MASTER_GAIN;
+      var rate = Number.isFinite(options.rate) ? Math.max(0.5, Math.min(2.0, options.rate)) : 1.0;
+
+      try {
+        var src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.playbackRate.value = rate;
+
+        var voiceGain = ctx.createGain();
+        voiceGain.gain.value = Math.max(0, Math.min(1.5, targetGain / SFX_BASE_MASTER_GAIN));
+
+        if (typeof ctx.createStereoPanner === 'function') {
+          var panner = ctx.createStereoPanner();
+          var vw = Math.max(1, state.layout.viewportW || window.innerWidth || 1);
+          var rawPan = Number.isFinite(options.x) ? ((options.x / vw) * 2 - 1) * 0.35 : 0;
+          panner.pan.value = Math.max(-0.35, Math.min(0.35, rawPan));
+          src.connect(voiceGain);
+          voiceGain.connect(panner);
+          panner.connect(masterGain);
+        } else {
+          src.connect(voiceGain);
+          voiceGain.connect(masterGain);
+        }
+
+        activeVoices.add(src);
+        src.onended = function () {
+          activeVoices.delete(src);
+        };
+        src.start(0);
+        playCount += 1;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function jitterRate(base, spread) {
+      return base * (1 + (Math.random() * 2 - 1) * spread);
+    }
+
+    function playCardDeal(x) {
+      if (!enabled || !unlocked || isReducedMotion() || isMediaSpeaking()) {
+        return;
+      }
+      var now = performance.now();
+      if (now - lastCardDealAt < SFX_CARD_DEAL_COOLDOWN_MS) {
+        return;
+      }
+      var clip = pickNonRepeating('cardDeal');
+      if (playClip(clip, { gain: 0.18, rate: jitterRate(1.0, 0.05), x: x })) {
+        lastCardDealAt = now;
+      }
+    }
+
+    function playCardStack(x) {
+      if (!enabled || !unlocked || isReducedMotion() || isMediaSpeaking()) {
+        return;
+      }
+      var now = performance.now();
+      if (now - lastCardStackAt < SFX_CARD_STACK_COOLDOWN_MS) {
+        return;
+      }
+      var clip = pickNonRepeating('cardDeal');
+      if (playClip(clip, { gain: 0.15, rate: jitterRate(1.0, 0.05), x: x })) {
+        lastCardStackAt = now;
+      }
+    }
+
+    function cancelPendingCardUnhover() {
+      if (pendingUnhoverTimer) {
+        window.clearTimeout(pendingUnhoverTimer);
+        pendingUnhoverTimer = 0;
+      }
+    }
+
+    function playCardHover(x) {
+      cancelPendingCardUnhover();
+      if (!enabled || !unlocked || isMediaSpeaking()) {
+        return;
+      }
+      var now = performance.now();
+      if (now - lastCardHoverAt < SFX_CARD_HOVER_COOLDOWN_MS) {
+        return;
+      }
+      var clip = pickNonRepeating('cardHover');
+      if (playClip(clip, { gain: 0.11, rate: jitterRate(1.0, 0.05), x: x })) {
+        lastCardHoverAt = now;
+      }
+    }
+
+    function playCardUnhover(x) {
+      if (!enabled || !unlocked || isMediaSpeaking()) {
+        return;
+      }
+      var now = performance.now();
+      if (now - lastCardUnhoverAt < SFX_CARD_UNHOVER_COOLDOWN_MS) {
+        return;
+      }
+      var clip = pickNonRepeating('cardHover');
+      if (playClip(clip, { gain: 0.07, rate: jitterRate(0.86, 0.03), x: x })) {
+        lastCardUnhoverAt = now;
+      }
+    }
+
+    function scheduleCardUnhover(x, shouldPlayFn) {
+      cancelPendingCardUnhover();
+      if (!enabled || !unlocked || isMediaSpeaking()) {
+        return;
+      }
+      pendingUnhoverTimer = window.setTimeout(function () {
+        pendingUnhoverTimer = 0;
+        if (typeof shouldPlayFn === 'function' && !shouldPlayFn()) {
+          return;
+        }
+        playCardUnhover(x);
+      }, SFX_CARD_UNHOVER_DEBOUNCE_MS);
+    }
+
+    function playCardFlipOpen(x) {
+      cancelPendingCardUnhover();
+      playClip('card-flip-open', { gain: 0.22, rate: jitterRate(1.0, 0.05), x: x });
+    }
+
+    function playCardFlipClose(x) {
+      playClip('card-flip-close', { gain: 0.18, rate: jitterRate(1.0, 0.05), x: x });
+    }
+
+    function bindUnlockGestures() {
+      if (gesturesBound) {
+        return;
+      }
+      gesturesBound = true;
+      function onFirstGesture(ev) {
+        var target = ev && ev.target instanceof Element ? ev.target : null;
+        var sfxBtn = document.getElementById('sfx-toggle');
+        if (target && sfxBtn && sfxBtn.contains(target)) {
+          return;
+        }
+        unlock();
+        window.removeEventListener('pointerdown', onFirstGesture, true);
+        window.removeEventListener('keydown', onFirstGesture, true);
+        window.removeEventListener('click', onFirstGesture, true);
+      }
+      window.addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true });
+      window.addEventListener('keydown', onFirstGesture, { capture: true, passive: true });
+      window.addEventListener('click', onFirstGesture, { capture: true, passive: true });
+    }
+
+    window.addEventListener('wimpys-sfx-change', function (ev) {
+      var next = ev && ev.detail ? Boolean(ev.detail.enabled) : document.documentElement.dataset.sfx !== 'off';
+      setEnabled(next);
+    });
+
+    function getState() {
+      return {
+        enabled: enabled,
+        unlocked: unlocked,
+        ext: detectExt(),
+        ctxState: audioCtx ? audioCtx.state : 'uncreated',
+        decodedCount: buffers.size,
+        totalClips: SFX_ALL_CLIPS.length,
+        activeVoices: activeVoices.size,
+        playCount: playCount,
+      };
+    }
+
+    return {
+      unlock: unlock,
+      setEnabled: setEnabled,
+      bindUnlockGestures: bindUnlockGestures,
+      playCardDeal: playCardDeal,
+      playCardStack: playCardStack,
+      playCardHover: playCardHover,
+      playCardUnhover: playCardUnhover,
+      scheduleCardUnhover: scheduleCardUnhover,
+      cancelPendingCardUnhover: cancelPendingCardUnhover,
+      playCardFlipOpen: playCardFlipOpen,
+      playCardFlipClose: playCardFlipClose,
+      getState: getState,
+    };
+  })();
+
+  window.__sfxDebug = function () {
+    return tabletopSfx.getState();
+  };
 
   function normalizePath(pathname) {
     return String(pathname || '/').replace(/\/+$/, '') || '/';
@@ -1752,6 +2118,7 @@
   }
 
   function recallBlogCards(targetUrl) {
+    tabletopSfx.cancelPendingCardUnhover();
     if (state.modalPhase !== 'closed') {
       cancelCardModal(false);
     }
@@ -2031,11 +2398,42 @@
         link.style.height = Math.round(L.effH) + 'px';
 
         link.addEventListener('pointerenter', function () {
+          tabletopSfx.cancelPendingCardUnhover();
+          var changed = state.hoveredCardId !== cardId;
           state.hoveredCardId = cardId;
+          if (
+            changed
+            && rec.dealt
+            && !rec.pickedUp
+            && !rec.recalling
+            && !state.modalOpen
+            && state.modalPhase === 'closed'
+            && performance.now() >= state.suppressHoverSfxUntil
+          ) {
+            tabletopSfx.playCardHover(rec.homeX);
+          }
         });
-        link.addEventListener('pointerleave', function () {
+        link.addEventListener('pointerleave', function (ev) {
           if (state.hoveredCardId === cardId) {
             state.hoveredCardId = null;
+          }
+          if (
+            !state.modalOpen
+            && state.modalPhase === 'closed'
+            && performance.now() >= state.suppressHoverSfxUntil
+            && rec.dealt
+            && !rec.pickedUp
+            && !rec.recalling
+            && !(ev && ev.relatedTarget && ev.relatedTarget.closest && ev.relatedTarget.closest('.pixi-a11y-card-btn'))
+          ) {
+            tabletopSfx.scheduleCardUnhover(rec.x, function () {
+              return (
+                !state.modalOpen
+                && state.modalPhase === 'closed'
+                && !state.hoveredCardId
+                && performance.now() >= state.suppressHoverSfxUntil
+              );
+            });
           }
         });
         link.addEventListener('focus', function () {
@@ -2244,6 +2642,7 @@
         rrec.container.alpha = u > 0.84 ? Math.max(0.15, 1 - (u - 0.84) / 0.19) : 1;
 
         if (u >= 1) {
+          tabletopSfx.playCardStack(rTargetX);
           if (recallDeck) {
             recallDeck.remainingCount = Math.min(recallDeck.totalCount, recallDeck.remainingCount + 1);
             recallDeck.catchBump = 1;
@@ -2348,6 +2747,7 @@
           continue;
         }
         rec.launched = true;
+        tabletopSfx.playCardDeal(rec.homeX);
         var blogDeck = findDeckRecord('blog');
         var launchX = blogDeck ? blogDeck.homeX : L.viewportW / 2;
         var launchY = blogDeck ? blogDeck.homeY - blogDeck.visualLift : L.dockOriginY + 90;
@@ -3399,6 +3799,8 @@
       rec.pickedUp = false;
     }
 
+    tabletopSfx.cancelPendingCardUnhover();
+    state.suppressHoverSfxUntil = performance.now() + 250;
     state.activeCard = null;
     state.modalOpen = false;
     state.modalPhase = 'closed';
@@ -3516,11 +3918,14 @@
   }
 
   function triggerCardOpen(rec, triggerEl, byKeyboard) {
+    tabletopSfx.cancelPendingCardUnhover();
     var els = getModalEls();
     if (state.modalPhase !== 'closed' || !els.modal || !els.flipFloatWrap || !els.flipCard || !els.flipBack) {
       window.location.assign(safePostUrl(rec && rec.item && rec.item.url));
       return;
     }
+
+    tabletopSfx.playCardFlipOpen(rec.x);
 
     state.lastFocusedEl = triggerEl || document.activeElement;
     state.openedByKeyboard = Boolean(byKeyboard);
@@ -3630,6 +4035,7 @@
     stopActiveMediaPlayer();
 
     var rec = state.activeCard;
+    tabletopSfx.playCardFlipClose(rec ? rec.x : state.layout.viewportW / 2);
     if (isReducedMotion() || !state.app || !rec || rec.destroyed) {
       finishModalClose(true);
       return;
@@ -3855,6 +4261,7 @@
     state.hasCards = state.cardsData.length > 0;
     if (state.hasCards) {
       state.deckCounts.blog = state.cardsData.length;
+      tabletopSfx.bindUnlockGestures();
     }
 
     var pixiMod = await loadPixiModule();
