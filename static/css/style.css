@@ -2374,6 +2374,26 @@ mark {
   gap: 15px;
 }
 
+.flip-back-scroll--media,
+.flip-back-scroll--blog {
+  overflow: hidden;
+}
+
+.flip-back-scroll--media > .modal-header,
+.flip-back-scroll--media > .media-player,
+.flip-back-scroll--media > .video-embed,
+.flip-back-scroll--media > .detail-actions,
+.flip-back-scroll--blog > .modal-header,
+.flip-back-scroll--blog > .media-player,
+.flip-back-scroll--blog > .blog-modal-tags {
+  flex: 0 0 auto;
+}
+
+.flip-back-scroll--media > .detail-actions,
+.flip-back-scroll--blog > .blog-modal-tags {
+  margin-top: auto;
+}
+
 .modal-header {
   display: flex;
   align-items: flex-start;
@@ -2440,12 +2460,32 @@ mark {
 
 .modal-title-link {
   color: var(--text);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--card-accent-text, var(--link-text)) 45%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
 }
 
-.modal-title-link:hover {
+.modal-title-arrow {
+  display: inline-block;
+  margin-left: 0.08em;
+  color: var(--card-accent-text, var(--link-text));
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 140ms ease, color 140ms ease;
+}
+
+.modal-title-link:hover,
+.modal-title-link:focus-visible {
   color: var(--link-text);
-  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+
+.modal-title-link:hover .modal-title-arrow,
+.modal-title-link:focus-visible .modal-title-arrow {
+  color: var(--link-text);
+  transform: translateX(3px);
 }
 
 .modal-eyebrow {
@@ -2462,6 +2502,62 @@ mark {
   font-size: 0.92rem;
   line-height: 1.55;
   color: var(--text);
+}
+
+.modal-desc-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.modal-desc-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+.blog-modal-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--surface0);
+  overflow: hidden;
+}
+
+.blog-modal-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--surface1);
+  background: var(--mantle);
+  color: var(--subtext);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.blog-modal-tag[hidden] {
+  display: none;
+}
+
+.blog-modal-tag:hover,
+.blog-modal-tag:focus-visible {
+  border-color: var(--overlay0, var(--control-border));
+  background: var(--surface0);
+  color: var(--card-accent-text, var(--accent-text));
 }
 
 .detail-stats {
@@ -2977,6 +3073,8 @@ mark {
   .deck-card:not([aria-current="page"]):hover,
   .deck-card:not([aria-current="page"]):focus-visible,
   .modal-art-link:hover,
+  .modal-title-link:hover .modal-title-arrow,
+  .modal-title-link:focus-visible .modal-title-arrow,
   .player-play-btn:hover,
   .post-card:hover,
   .post-card:focus-within,

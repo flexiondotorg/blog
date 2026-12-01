@@ -4,26 +4,64 @@
 {{- range $i, $p := $pages -}}
   {{- $meta := partial "post-accent.html" $p -}}
   {{- $tags := slice -}}
+  {{- $tagLinks := slice -}}
   {{- with $p.GetTerms "tags" -}}
-    {{- range first 3 (sort . "LinkTitle") -}}
+    {{- range sort . "LinkTitle" -}}
       {{- $tags = $tags | append .LinkTitle -}}
+      {{- $tagLinks = $tagLinks | append (dict "name" .LinkTitle "url" .RelPermalink) -}}
     {{- end -}}
   {{- end -}}
   {{- $rawDesc := $p.Description -}}
   {{- if not $rawDesc -}}
     {{- $rawDesc = $p.Summary -}}
   {{- end -}}
-  {{- $desc := $rawDesc | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace | truncate 180 -}}
+  {{- $lead := $rawDesc | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace -}}
+  {{- $desc := $lead | truncate 180 -}}
+  {{- $bodyRaw := $p.Content
+    | replaceRE "(?is)<(?:pre|script|style|figure)[^>]*>.*?</(?:pre|script|style|figure)>" " "
+    | replaceRE "(?i)</(?:p|h[1-6]|li|blockquote)>" " __PARA__ "
+    | replaceRE "(?i)<br\\s*/?>" " "
+    | plainify
+    | htmlUnescape -}}
+  {{- $bodyParas := slice -}}
+  {{- range split $bodyRaw "__PARA__" -}}
+    {{- $para := . | replaceRE "\\s+" " " | strings.TrimSpace -}}
+    {{- if $para -}}
+      {{- $bodyParas = $bodyParas | append $para -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $body := delimit $bodyParas "\n\n" -}}
+  {{- if not $body -}}
+    {{- $body = $p.Plain | htmlUnescape | replaceRE "\r\n?" "\n" | replaceRE "[ \t]*\n[ \t]*\n[ \t\n]*" "\n\n" | strings.TrimSpace -}}
+  {{- end -}}
+  {{- $excerptFull := $body -}}
+  {{- if $lead -}}
+    {{- if not $body -}}
+      {{- $excerptFull = $lead -}}
+    {{- else -}}
+      {{- $leadProbe := $lead | strings.TrimRight ".… " | lower -}}
+      {{- if gt (strings.RuneCount $leadProbe) 48 -}}
+        {{- $leadProbe = substr $leadProbe 0 48 -}}
+      {{- end -}}
+      {{- $bodyNorm := $body | replaceRE "\\s+" " " | lower -}}
+      {{- if not (strings.HasPrefix $bodyNorm $leadProbe) -}}
+        {{- $excerptFull = printf "%s\n\n%s" $lead $body -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $excerpt := $excerptFull | truncate 960 -}}
   {{- $slug := $p.Slug | default (urlize $p.Title) -}}
   {{- $cards = $cards | append (dict
     "id" (printf "post-%d-%s" $i $slug)
     "title" ($p.Title | htmlUnescape)
     "description" $desc
+    "excerpt" $excerpt
     "url" $p.RelPermalink
     "date" ($p.Date.Format "2 Jan 2006")
     "dateISO" ($p.Date.Format "2006-01-02")
     "readTime" $p.ReadingTime
     "tags" $tags
+    "tagLinks" $tagLinks
     "label" $meta.label
     "accent" $meta.accent
   ) -}}
