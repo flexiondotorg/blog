@@ -1664,7 +1664,11 @@
     var L = state.layout;
     var effCols = Math.max(1, Math.min(L.cols, count));
     var rows = Math.ceil(count / effCols);
-    var cardsTopY = L.cardsOriginY + (L.narrow ? 28 : 18);
+    var hasSectionHead = Boolean(document.querySelector('#main .section-head'));
+    var dockBottomY = L.dockOriginY + DECK_STACK_MAX_LIFT + 8 + L.deckH;
+    var cardsTopY = hasSectionHead
+      ? L.cardsOriginY + (L.narrow ? 28 : 18)
+      : dockBottomY + 30;
 
     var slots = [];
     var maxBottom = cardsTopY + 180;
@@ -2955,8 +2959,9 @@
     volRow.appendChild(volLabel);
     wrap.appendChild(volRow);
 
-    var statusEl = el('p', 'player-status');
-    statusEl.hidden = true;
+    var statusEl = el('p', 'player-status sr-only');
+    statusEl.setAttribute('aria-live', 'polite');
+    statusEl.setAttribute('aria-atomic', 'true');
     wrap.appendChild(statusEl);
 
     var currentIdx = 0;
@@ -2966,6 +2971,7 @@
     var fullLoaded = false;
     var loadingFull = false;
     var fetchToken = 0;
+    var statusMessage = '';
     var resolvedPostUrl = postUrl ? safePostUrl(postUrl) : '';
 
     function isSameOriginUrl(url) {
@@ -2979,13 +2985,14 @@
       }
     }
 
+    function formatPartCount() {
+      return chunks.length + (chunks.length === 1 ? ' part' : ' parts');
+    }
+
     function setStatus(msg) {
-      var prevHidden = statusEl.hidden;
-      statusEl.textContent = msg;
-      statusEl.hidden = !msg;
-      if (prevHidden !== statusEl.hidden) {
-        clampModalDescription();
-      }
+      statusMessage = msg ? String(msg) : '';
+      statusEl.textContent = statusMessage;
+      totalEl.textContent = statusMessage || formatPartCount();
     }
 
     function syncPlayUI() {
@@ -3003,7 +3010,7 @@
       seek.value = String(currentIdx);
       setRangeProgress(seek, ratio);
       elapsedEl.textContent = 'Part ' + (currentIdx + 1) + ' / ' + chunks.length;
-      totalEl.textContent = chunks.length + (chunks.length === 1 ? ' part' : ' parts');
+      totalEl.textContent = statusMessage || formatPartCount();
       wrap.dataset.ttsParts = String(chunks.length);
     }
 
@@ -3128,7 +3135,7 @@
         synth.cancel();
         isPlaying = false;
         syncPlayUI();
-        setStatus('Paused');
+        setStatus('');
       } else if (!fullLoaded && typeof window.fetch === 'function' && isSameOriginUrl(resolvedPostUrl)) {
         loadFullArticleAndSpeak();
       } else {

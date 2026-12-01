@@ -3,18 +3,9 @@
 {{- $paginator := .Paginate $posts -}}
 
 <section class="latest-section" aria-labelledby="latest-posts-heading">
-  <div class="section-head">
-    <h1 id="latest-posts-heading" class="section-title">
-      {{- if eq $paginator.PageNumber 1 }}Latest Posts{{ else }}Posts{{ end -}}
-    </h1>
-    <nav class="section-links" aria-label="Blog index">
-      <a class="section-link" href="{{ "tags/" | relURL }}">Tags</a>
-      <span class="meta-sep" aria-hidden="true">·</span>
-      <a class="section-link" href="{{ "categories/" | relURL }}">Categories</a>
-      <span class="meta-sep" aria-hidden="true">·</span>
-      <a class="section-link" href="{{ "posts/rss.xml" | relURL }}">RSS</a>
-    </nav>
-  </div>
+  <h1 id="latest-posts-heading" class="sr-only">
+    {{- if eq $paginator.PageNumber 1 }}Latest Posts{{ else }}Posts{{ end -}}
+  </h1>
 
   <div class="post-grid">
     {{- range $i, $p := $paginator.Pages }}
