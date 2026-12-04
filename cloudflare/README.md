@@ -33,6 +33,6 @@ The `wimpys-world-blog` Worker stays with Wrangler and Cloudflare Workers Builds
 
 DNS records, zone settings, and Email Routing live in `wimpysworld/nix-config` under `cloudflare/`. This includes the proxied apex records on the legacy zones that the redirects need.
 
-## Secrets
+## State
 
-The recipes read `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `~/.config/sops-nix/secrets/`. The state lives in the private `wimpysworld-tofu-state` R2 bucket under `blog/terraform.tfstate`. The recipes derive the bucket's S3 credentials from the API token: the access key is the token ID, and the secret is the SHA-256 of the token value.
+The recipes use the workstation's Cloudflare credentials from `wimpysworld/nix-config`, and keep state in the private `wimpysworld-tofu-state` bucket under `blog/`.
