@@ -17,7 +17,8 @@ Run every command from the repository root inside the Nix development shell:
 - Build and validate all RSS feeds and legacy GUIDs under `public/blog/`: `just check`
 - Upload a Cloudflare Workers preview version: `just preview`
 - Build, validate, and deploy `wimpys.world/blog`: `just publish`
-- Probe live HTTP 301 redirects across the six legacy domains: `just verify-redirects`
+- Plan or apply the Cloudflare configuration with OpenTofu: `just cloudflare-plan`, `just cloudflare-apply`
+- Probe live HTTP 301 redirects across the eight legacy domains: `just verify-redirects`
 
 ## PR and commit conventions
 
@@ -30,7 +31,7 @@ Run every command from the repository root inside the Nix development shell:
 
 - Deploy exclusively through Cloudflare Workers Static Assets (`wrangler.jsonc`) with Worker Routes on `wimpys.world/blog` and `wimpys.world/blog/*`, `baseURL = 'https://wimpys.world/blog/'`, and `publishDir = 'public/blog'` in `hugo.toml`. Do not re-add GitHub Pages deployment or SSH deployment to `malak.wimpys.world`.
 - Do not commit generated output under `public/` or `resources/`.
-- Keep Cloudflare 301 Redirect Rules active for `blog.wimpys.world/*` (to `https://wimpys.world/blog/*`) and manage the six legacy domain redirect rulesets through `scripts/cloudflare-redirects.py`.
+- Keep Cloudflare 301 Redirect Rules active for `blog.wimpys.world/*` (to `https://wimpys.world/blog/*`) and manage the eight legacy domain redirect rulesets with OpenTofu in `cloudflare/tofu/` (read `cloudflare/README.md`).
 - Keep standalone direct-load PixiJS in `static/js/pixi-blog.js`: load `/vendor/pixi.min.mjs` (fallback `/blog/vendor/pixi.min.mjs`) and `/data.json` for live deck counts, render the 5-deck dock and floating `224 x 314` post cards, and run recall-before-navigate when jumping to `/#<deck>`.
 - Keep `static/js/cards.js` free of PJAX interception so native browser Back works cleanly.
 - Use hero-free post bundles (`archetypes/posts.md`). Preserve real inline post images inside each post directory.
@@ -59,7 +60,7 @@ This repository pairs with `flexiondotorg/flexiondotorg`, which builds `https://
 ## Security and secrets
 
 - Keep `.github/workflows/ci.yml` secret-free with top-level `permissions: {}` and minimal per-job permissions.
-- Never commit Cloudflare API tokens or account credentials. `scripts/cloudflare-redirects.py check` and `apply` read `CLOUDFLARE_API_TOKEN` from the environment only.
+- Never commit Cloudflare API tokens or account credentials. The `cloudflare-plan` and `cloudflare-apply` recipes read `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `~/.config/sops-nix/secrets/` only.
 
 ## Gotchas
 
@@ -68,4 +69,4 @@ This repository pairs with `flexiondotorg/flexiondotorg`, which builds `https://
 - Keep `body` on `overflow-x: clip`, never `overflow-x: hidden`. `overflow-x: hidden` breaks `position: sticky` on the site header and post table of contents.
 - Keep `.bg-swirl` at `z-index: 0` with foreground layers at `z-index: 1` or higher. Negative `z-index` hides the WebGL canvas behind the opaque `body` background.
 - Preserve existing Giscus `repoID`, `categoryID`, `mapping = "specific"`, and `data-term="{{ strings.TrimPrefix "/blog/" $.RelPermalink }}"` (`posts/<slug>/`) so existing GitHub Discussions remain linked under `/blog/`. If the repository is renamed, update `params.repoURL` and `params.giscus.repo` only.
-- Do not replace the apex `A` or `AAAA` DNS records on the six legacy Cloudflare zones (`wimpysworld.com`, `wimpress.com`, `flexion.org`, `wimpress.org`, `wimpress.io`, `wimpress.co.uk`). Their `ip.<domain>` subdomains CNAME to each apex.
+- Do not replace the apex `A` or `AAAA` DNS records on the eight legacy Cloudflare zones (`wimpysworld.com`, `wimpysworld.net`, `wimpysworld.org`, `wimpress.com`, `flexion.org`, `wimpress.org`, `wimpress.io`, `wimpress.co.uk`). Their `ip.<domain>` subdomains CNAME to each apex.

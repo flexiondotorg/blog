@@ -30,6 +30,7 @@
             packages = with pkgs; [
               hugo
               just
+              opentofu
               python3
             ];
           };

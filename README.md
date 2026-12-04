@@ -30,20 +30,9 @@ The blog deploys as Cloudflare Workers Static Assets using `wrangler.jsonc` (`as
   - Version command: `npx wrangler versions upload`
   - Build variable: `HUGO_VERSION=0.170.0`
 
-## Legacy domain redirects
+## Cloudflare
 
-Six retired blog domains (`wimpysworld.com`, `wimpress.com`, `flexion.org`, `wimpress.org`, `wimpress.io`, and `wimpress.co.uk`) redirect at the Cloudflare edge via zone-level HTTP 301 Redirect Rules:
-
-- `/posts*`, `/tags*`, `/categories*`, `/search*`, `/page/*`, `/rss.xml`, `/index.json`, and `/sitemap.xml` redirect to `https://blog.wimpys.world` with query strings preserved.
-- `/projects` and `/projects/*` redirect to `https://wimpys.world/#projects`.
-- All other paths redirect to `https://wimpys.world/`.
-
-`scripts/cloudflare-redirects.py` records the canonical ruleset and verifies or applies it:
-
-- `just verify-redirects`: send live HTTP `HEAD` probes across all six domains (apex and `www.`) with no API token.
-- `python3 scripts/cloudflare-redirects.py print`: print the desired Cloudflare ruleset JSON offline.
-- `python3 scripts/cloudflare-redirects.py check`: diff live Cloudflare API rulesets against the script (`CLOUDFLARE_API_TOKEN` required).
-- `python3 scripts/cloudflare-redirects.py apply`: idempotently apply the rulesets via the Cloudflare API (`CLOUDFLARE_API_TOKEN` required).
+Eight retired blog domains redirect to `wimpys.world` with HTTP 301 Redirect Rules. OpenTofu manages the rulesets. Read [`cloudflare/README.md`](cloudflare/README.md) for the rules, the recipes, and what stays outside OpenTofu.
 
 ## Licence
 
