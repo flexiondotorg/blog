@@ -31,7 +31,7 @@ Run every command from the repository root inside the Nix development shell:
 
 - Deploy exclusively through Cloudflare Workers Static Assets (`wrangler.jsonc`) with Worker Routes on `wimpys.world/blog` and `wimpys.world/blog/*`, `baseURL = 'https://wimpys.world/blog/'`, and `publishDir = 'public/blog'` in `hugo.toml`. Do not re-add GitHub Pages deployment or SSH deployment to `malak.wimpys.world`.
 - Do not commit generated output under `public/` or `resources/`.
-- Keep Cloudflare 301 Redirect Rules active for `blog.wimpys.world/*` (to `https://wimpys.world/blog/*`) and manage the eight legacy domain redirect rulesets with OpenTofu in `cloudflare/tofu/` (read `cloudflare/README.md`).
+- Manage the eight legacy domain redirect rulesets with OpenTofu in `cloudflare/tofu/` (read `cloudflare/README.md`).
 - Keep standalone direct-load PixiJS in `static/js/pixi-blog.js`: load `/vendor/pixi.min.mjs` (fallback `/blog/vendor/pixi.min.mjs`) and `/data.json` for live deck counts, render the 5-deck dock and floating `224 x 314` post cards, and run recall-before-navigate when jumping to `/#<deck>`.
 - Keep `static/js/cards.js` free of PJAX interception so native browser Back works cleanly.
 - Use hero-free post bundles (`archetypes/posts.md`). Preserve real inline post images inside each post directory.

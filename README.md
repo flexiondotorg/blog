@@ -1,12 +1,12 @@
 # Wimpy's World Blog
 
-This repository holds the Hugo source, bespoke Catppuccin theme, and Cloudflare deployment config for [blog.wimpys.world](https://blog.wimpys.world).
+This repository holds the Hugo source, bespoke Catppuccin theme, and Cloudflare deployment config for [wimpys.world/blog](https://wimpys.world/blog).
 
 ## How the repositories fit together
 
 | Repository | Publishes | Hosting | Integration |
 | --- | --- | --- | --- |
-| This repository | [blog.wimpys.world](https://blog.wimpys.world) (Hugo blog, search index, and RSS feeds) | Cloudflare Workers Static Assets (`wimpys-world-blog`) | Header, footer, Catppuccin theme, and background swirl match `wimpys.world` |
+| This repository | [wimpys.world/blog](https://wimpys.world/blog) (Hugo blog, search index, and RSS feeds) | Cloudflare Workers Static Assets (`wimpys-world-blog`) | Header, footer, Catppuccin theme, and background swirl match `wimpys.world` |
 | [flexiondotorg/flexiondotorg](https://github.com/flexiondotorg/flexiondotorg) | [wimpys.world](https://wimpys.world) portfolio site and [GitHub profile README](https://github.com/flexiondotorg) | Cloudflare Workers Static Assets (`wimpys-world`) and `main` / `assets` branches | Vitrine fetches `https://blog.wimpys.world/posts/rss.xml` to populate blog cards and profile post links |
 
 ## Local development
@@ -19,10 +19,10 @@ Enter the Nix shell with `direnv allow` (or `nix develop`), then use `just`:
 
 ## Publishing
 
-The blog deploys as Cloudflare Workers Static Assets using `wrangler.jsonc` (`assets.directory = "./public"` and custom domain `blog.wimpys.world`).
+The blog deploys as Cloudflare Workers Static Assets using `wrangler.jsonc` (`assets.directory = "./public"` and routes on `wimpys.world/blog`).
 
 - `just preview`: run `just check` and upload a Cloudflare Workers preview version with `wrangler versions upload`.
-- `just publish`: run `just check` and deploy `blog.wimpys.world` with `wrangler deploy`.
+- `just publish`: run `just check` and deploy `wimpys.world/blog` with `wrangler deploy`.
 - `.github/workflows/ci.yml` runs `hugo --minify` and `scripts/check-rss-guids.py` on every push and pull request.
 - Cloudflare Workers Builds deploys `main` pushes automatically and creates preview URLs for non-production branches on Worker `wimpys-world-blog`:
   - Build command: `hugo --minify && python3 scripts/check-rss-guids.py`
